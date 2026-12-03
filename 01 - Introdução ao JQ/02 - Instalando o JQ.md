@@ -1,12 +1,37 @@
-# Instalando o JQ
+# Instalando jq
 
-Para instalar o JQ, siga estas instruções:
+Escolha **um** método de instalação para o seu sistema. Os comandos abaixo usam gerenciadores de pacotes já instalados e disponíveis no terminal.
 
-1. Abra um terminal ou prompt de comando.
-2. Certifique-se de ter permissões de administrador no sistema.
-3. Execute o seguinte comando, dependendo do sistema operacional que você está usando:
-- **Linux**: Use o gerenciador de pacotes da sua distribuição Linux para instalar o JQ. Por exemplo, no Ubuntu ou Debian, execute o seguinte comando: 
-- **macOS**: Use o gerenciador de pacotes Homebrew para instalar o JQ. Execute o seguinte comando no terminal:
-- **Windows**: Baixe o arquivo executável pré-compilado a partir do site oficial do JQ em https://stedolan.github.io/jq/download/. Em seguida, descompacte o arquivo em um diretório de sua escolha e adicione o diretório à sua variável de ambiente PATH.
-4. Após a instalação, verifique se o JQ está instalado corretamente executando o seguinte comando no terminal:
-Se o JQ foi instalado corretamente, você deverá ver a versão do JQ instalada na saída do comando.
+### Ubuntu e Debian
+
+```bash
+sudo apt update
+sudo apt install jq
+```
+
+### macOS com Homebrew
+
+```bash
+brew install jq
+```
+
+### Windows
+
+No PowerShell, com Windows Package Manager (`winget`):
+
+```powershell
+winget install jqlang.jq
+```
+
+Também há binários e outras opções na [página oficial de downloads](https://jqlang.org/download/). Se preferir instalar manualmente, baixe a versão correspondente ao seu sistema e arquitetura e configure o `PATH`.
+
+### Conferindo a instalação
+
+Abra um **novo** terminal após instalar e execute:
+
+```bash
+jq --version
+jq -n '{mensagem: "jq funciona"}'
+```
+
+O primeiro comando mostra a versão; o segundo gera um JSON simples sem arquivo de entrada. Se o comando não for encontrado, confirme a instalação e o `PATH` antes de seguir.
