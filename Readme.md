@@ -16,5 +16,6 @@ jq '.pessoas[] | .nome' '06 - Exercícios/dados.json'
 4. [Integração em fluxos de trabalho](04%20-%20Integrando%20o%20JQ%20em%20fluxos%20de%20trabalho/Readme.md): Bash, Python, CI e formatos de saída.
 5. [Dicas e diagnóstico](05%20-%20Dicas%20e%20truques%20do%20JQ/Readme.md): erros comuns, desempenho, YAML e recursos.
 6. [Exercícios e gabarito](06%20-%20Exerc%C3%ADcios/README.md): prática progressiva com os arquivos JSON.
+7. [Projeto final](07%20-%20Projeto%20final/README.md): construa e confira um relatório de compras por cidade.
 
-jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma lista, `|` encadeia filtros. Use [o manual oficial](https://jqlang.org/manual/) para consultar operadores e opções. O material original das duas primeiras seções foi preservado e as partes pendentes foram desenvolvidas nesta edição.
+jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma lista, `|` encadeia filtros. Use [o manual oficial](https://jqlang.org/manual/) para consultar operadores e opções. Para validar os exemplos e os resultados do gabarito, execute `python3 validar_material.py` na raiz (requer Python 3, Bash e jq). O projeto final fecha a trilha com uma tarefa que combina leitura, agregação, ordenação e validação.
