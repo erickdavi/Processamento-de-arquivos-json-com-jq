@@ -1,0 +1,46 @@
+# Capítulo 3 · Um relatório para vários arquivos
+
+Um operador juntou o log do dia e o da noite. Agora precisa de um total para os dois turnos. Se a leitura do segundo arquivo falhar, publicar apenas a contagem do primeiro daria ao próximo plantão um número incompleto. Neste capítulo vamos guardar os caminhos em um array do Bash e adiar a publicação do total até que todas as leituras tenham terminado.
+
+## Uma posição por arquivo
+
+Abra o Bash na pasta `formacao-shell/`. Digite as três linhas na mesma sessão.
+
+```bash
+turnos=(lab/normal.log lab/incidente.log)
+printf 'Primeiro arquivo: %s\n' "${turnos[0]}"
+printf 'Quantidade de arquivos: %d\n' "${#turnos[@]}"
+```
+
+Os parênteses constroem a lista. O índice zero corresponde ao primeiro arquivo, portanto a primeira saída termina em `lab/normal.log`. O símbolo `#` na segunda expansão pede a quantidade de elementos. Você deve ver 2. Ao acrescentar um caminho com `turnos+=("outro caminho")`, o Bash conserva os elementos anteriores e cria uma posição adicional. Isso permite montar a lista antes de executar a consulta.
+
+## Laboratório guiado
+
+```bash
+bash lab/lote.sh "${turnos[@]}"
+```
+
+A saída esperada é `2 arquivo(s), 3 erro(s) HTTP`. As aspas em `"${turnos[@]}"` mantêm um argumento por elemento, inclusive quando um caminho contém espaços. No capítulo anterior o conjunto de argumentos vinha do operador. Aqui quem chama o script também pode organizar esses argumentos em memória.
+
+Abra `lab/lote.sh`. O laço percorre os caminhos em `"$@"`. Para cada um, o script chama o contador do capítulo 1. A atribuição dentro do `if` captura a contagem e permite verificar se a leitura terminou com sucesso. Uma contagem válida igual a zero entra no array normalmente. Se a leitura falha, o diagnóstico segue para o canal de erro e o script termina antes de imprimir o resumo.
+
+## Exercício · Interrompa o segundo turno
+
+Preveja a saída, o diagnóstico e o código de retorno se o primeiro arquivo existir e o segundo estiver ausente. Depois repita sem passar nenhum caminho. Anote como o operador distingue uma falha de leitura de um erro de uso.
+
+### Solução comentada
+
+```bash
+bash lab/lote.sh lab/incidente.log lab/ausente.log
+echo "$?"
+bash lab/lote.sh
+echo "$?"
+```
+
+Na primeira execução há um diagnóstico de arquivo ausente e o código é 1. Embora o primeiro arquivo contenha três erros HTTP, nenhuma contagem é publicada. Na segunda execução a ajuda aparece no canal de erro e o código é 2. Para reconhecer esses casos em uma automação, consulte o status imediatamente após chamar o script.
+
+**Desafio.** Consulte o mesmo arquivo duas vezes. A saída será `2 arquivo(s), 6 erro(s) HTTP` para duas ocorrências de `lab/incidente.log`. Um array preserva a repetição. Decida se essa regra corresponde à necessidade de quem forneceu a lista.
+
+## Conclusão
+
+O relatório em lote preserva duas informações independentes. O número de registros vem dos arquivos lidos e o status informa se a consulta terminou. Guardamos as contagens em um array para poder inspecionar cada uma. Se o único requisito fosse o total, também poderíamos acumular a soma durante a leitura e imprimi-la só no final.
