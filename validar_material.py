@@ -59,10 +59,27 @@ try:
         "{soma: (map(.salario) | add), acima_de_8000: ([.[] | select(.salario > 8000)] | length)}",
         "funcionarios.json",
     ) == {"soma": 125950, "acima_de_8000": 6}
+    relatorio = subprocess.run(
+        ["jq", "-f", str(ROOT / "07 - Projeto final" / "solucao" / "relatorio.jq"),
+         str(ROOT / "06 - Exercícios" / "clientes.json")],
+        cwd=ROOT, text=True, capture_output=True, check=True,
+    )
+    assert json.loads(relatorio.stdout) == {
+        "quantidade": 9,
+        "total": 975,
+        "maior_compra": {"nome": "Rodrigo", "valor": 200},
+        "por_cidade": [
+            {"cidade": "Belo Horizonte", "quantidade": 2, "total": 260},
+            {"cidade": "Curitiba", "quantidade": 2, "total": 215},
+            {"cidade": "São Paulo", "quantidade": 2, "total": 200},
+            {"cidade": "Porto Alegre", "quantidade": 2, "total": 180},
+            {"cidade": "Rio de Janeiro", "quantidade": 1, "total": 120},
+        ],
+    }
 except (AssertionError, subprocess.CalledProcessError, json.JSONDecodeError) as erro:
     FALHAS.append(f"Resultados esperados: {erro!r}")
 
 if FALHAS:
     print("\n".join(FALHAS), file=sys.stderr)
     sys.exit(1)
-print(f"OK: {executados} blocos Bash; links internos; 5 resultados esperados")
+print(f"OK: {executados} blocos Bash; links internos; 6 resultados esperados")
