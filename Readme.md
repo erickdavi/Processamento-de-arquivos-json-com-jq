@@ -1,14 +1,20 @@
-# Processamento de arquivos json com jq
-## Introdução
-Este repositório tem como objetivo fornecer exemplos práticos de como processar arquivos JSON utilizando a ferramenta JQ. Os exemplos apresentados aqui são voltados para pessoas que possuem conhecimento básico em programação e que desejam aprimorar suas habilidades em manipulação de dados.
+# Processamento de arquivos JSON com jq
 
-Ao longo do repositório, cada sessão foi separada em uma pasta, facilitando o acesso aos exemplos específicos de cada tópico. Além disso, cada pasta contém um arquivo README.md, que serve como introdução para a sessão, explicando de forma clara e objetiva o propósito da mesma.
+Treinamento prático de jq, da leitura de campos até transformação, agregação e uso em scripts. Os exemplos utilizam dados fictícios em `06 - Exercícios`. Execute os comandos a partir da raiz do repositório; caminhos com espaços aparecem entre aspas.
 
-Sinta-se à vontade para explorar os exemplos apresentados e experimentar com seus próprios arquivos JSON. Esperamos que este repositório seja útil para você em seus projetos e estudos relacionados a processamento de dados.
+**Comece aqui:** instale jq seguindo [a primeira seção](01%20-%20Introdu%C3%A7%C3%A3o%20ao%20JQ/Readme.md), confirme com `jq --version` e teste:
 
-## Seções
-[Introdução ao JQ](https://github.com/erickdavi/Processamento-de-arquivos-json-com-jq/tree/main/01%20-%20Introdu%C3%A7%C3%A3o%20ao%20JQ)<br>
-[Extraindo informações de arquivos JSON com o JQ](https://github.com/erickdavi/Processamento-de-arquivos-json-com-jq/tree/main/02%20-%20Extraindo%20informa%C3%A7%C3%B5es%20de%20arquivos%20JSON%20com%20o%20JQ)<br>
-[Operações avançadas com o JQ](#)<br>
-[Integrando o JQ em fluxos de trabalho](#)<br>
-[Dicas e truques do JQ](#)<br>
+```bash
+jq '.pessoas[] | .nome' '06 - Exercícios/dados.json'
+```
+
+## Roteiro
+
+1. [Introdução ao jq](01%20-%20Introdu%C3%A7%C3%A3o%20ao%20JQ/Readme.md): instalação, filtros e primeiras consultas.
+2. [Extração e transformação](02%20-%20Extraindo%20informa%C3%A7%C3%B5es%20de%20arquivos%20JSON%20com%20o%20JQ/Readme.md): `select`, `map`, `sort_by`, `group_by` e `reduce`.
+3. [Operações avançadas](03%20-%20Opera%C3%A7%C3%B5es%20avan%C3%A7adas%20com%20o%20JQ/Readme.md): múltiplas entradas, parâmetros, funções, regex e fluxo.
+4. [Integração em fluxos de trabalho](04%20-%20Integrando%20o%20JQ%20em%20fluxos%20de%20trabalho/Readme.md): Bash, Python, CI e formatos de saída.
+5. [Dicas e diagnóstico](05%20-%20Dicas%20e%20truques%20do%20JQ/Readme.md): erros comuns, desempenho, YAML e recursos.
+6. [Exercícios e gabarito](06%20-%20Exerc%C3%ADcios/README.md): prática progressiva com os arquivos JSON.
+
+jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma lista, `|` encadeia filtros. Use [o manual oficial](https://jqlang.org/manual/) para consultar operadores e opções. O material original das duas primeiras seções foi preservado e as partes pendentes foram desenvolvidas nesta edição.
