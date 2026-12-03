@@ -1,25 +1,30 @@
-# Comandos básicos do JQ
+# Filtros e opções básicos
 
-O JQ oferece uma ampla variedade de comandos para manipular e transformar dados JSON. Alguns dos comandos mais comuns incluem:
+Execute estes exemplos na raiz do repositório.
 
-### Seleção de chaves
-Para selecionar um valor específico de uma chave, use a notação ponto (. ):
-```
-jq '.chave'
+### Consultar e montar objetos
+
+```bash
+jq '.pessoas[0].nome' '06 - Exercícios/dados.json'
+jq '[.pessoas[] | {nome, cidade}]' '06 - Exercícios/dados.json'
 ```
 
-### Seleção de objetos
-Para selecionar um objeto inteiro, use a notação de chaves ({}):
-```
-jq '{ chave: .valor }'
-```
-### Filtrando resultados
-Para filtrar resultados com base em determinados critérios, use a cláusula **select**:
-```
-jq '.[] | select(.chave == "valor")'
-```
-### Concatenando resultados
-Para concatenar resultados em uma única matriz, use o comando `**add**`:
+`{nome, cidade}` é abreviação de `{nome: .nome, cidade: .cidade}`. Os colchetes geram uma única lista; sem eles, cada pessoa selecionada gera uma saída separada.
 
-### Alterando a saída
-Para formatar a saída JSON de uma maneira específica, use a opção **--compact-output** ou **--pretty-output**:
+### Filtrar e calcular
+
+```bash
+jq '[.pessoas[] | select(.idade >= 25) | .nome]' '06 - Exercícios/dados.json'
+jq '[.pessoas[].idade] | add' '06 - Exercícios/dados.json'
+```
+
+`select` conserva apenas itens que passam na condição. `add` soma uma lista de números; não use `add` em uma lista vazia sem definir qual resultado deseja.
+
+### Controlar a saída
+
+```bash
+jq -r '.pessoas[].nome' '06 - Exercícios/dados.json'
+jq -c '.pessoas[] | {nome, idade}' '06 - Exercícios/dados.json'
+```
+
+`-r` remove aspas JSON de strings; `-c` imprime cada documento JSON em uma linha. Sem opções, jq formata o JSON com recuos. Para gravar o resultado, redirecione a saída para **outro** arquivo: `jq '.' entrada.json > saida.json`.
