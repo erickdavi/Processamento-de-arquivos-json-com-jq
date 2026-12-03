@@ -27,3 +27,5 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 2 — Qual arquivo o script recebeu?](formacao-shell/02-argumentos-e-aspas.me)
 
 [Capítulo 3 — Um relatório para vários arquivos](formacao-shell/03-listas-de-arquivos.me) · [Progresso dos 16 módulos](formacao-shell/PROGRESSO.md)
+
+[Capítulo 4 — O comando funciona no terminal e falha no plantão](formacao-shell/04-comando-no-plantao.me)

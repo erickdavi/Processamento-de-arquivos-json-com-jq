@@ -6,12 +6,14 @@
 2. [02-argumentos-e-aspas.me](02-argumentos-e-aspas.me)
 3. [03-listas-de-arquivos.me](03-listas-de-arquivos.me)
 
+4. [04-comando-no-plantao.me](04-comando-no-plantao.me)
+
 ## Cobertura curricular
 
 Marcar uma competência depois de revisar a explicação, o laboratório e o resultado verificável. A publicação de um capítulo pode cobrir apenas parte de um módulo.
 
-- [ ] 1. Terminal, caminhos, permissões e PATH. Parcial nos capítulos 1–2. Faltam permissões e PATH.
-- [ ] 2. Processos, canais, pipes e status. Parcial no capítulo 1. Falta desenvolver processos.
+- [x] 1. Terminal, caminhos, permissões e PATH. Capítulos 1, 2 e 4. Verificados execução direta, leitura pelo interpretador e busca por nome.
+- [x] 2. Processos, canais, pipes e status. Capítulos 1 e 4. Verificados comunicação por status, wait e isolamento da variável do pai.
 - [ ] 3. Expansões, argumentos e arrays. Argumentos, aspas, curingas e arrays nos capítulos 2–3. Falta consolidar os casos de expansão em avaliação.
 - [ ] 4. Funções, decisões, laços e CLI. Laços introduzidos nos capítulos 2–3. Faltam funções e prova da CLI.
 - [ ] 5. Busca e composição. Pendente.
