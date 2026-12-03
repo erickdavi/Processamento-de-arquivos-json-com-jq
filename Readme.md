@@ -19,3 +19,7 @@ jq '.pessoas[] | .nome' '06 - Exercícios/dados.json'
 7. [Projeto final](07%20-%20Projeto%20final/README.md): construa e confira um relatório de compras por cidade.
 
 jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma lista, `|` encadeia filtros. Use [o manual oficial](https://jqlang.org/manual/) para consultar operadores e opções. Para validar os exemplos e os resultados do gabarito, execute `python3 validar_material.py` na raiz (requer Python 3, Bash e jq). O projeto final fecha a trilha com uma tarefa que combina leitura, agregação, ordenação e validação.
+
+## Formação em Shell Script
+
+[Introdução e capítulo 1 — O relatório da madrugada veio zerado](formacao-shell/01-relatorio-da-madrugada.me) · [Arquivos do laboratório](formacao-shell/lab)

@@ -1,0 +1,91 @@
+# Shell Script para automação de sistemas
+## Introdução e capítulo 1 • edição piloto
+
+Às seis da manhã, um relatório informa que houve zero erros no serviço de pagamentos. Isso pode ser uma boa notícia. Mas, se o arquivo de log mudou de nome durante a madrugada, o que exatamente foi contado? Ao longo deste livro, vamos aprender a fazer esse tipo de pergunta antes de confiar em um script.
+
+Um shell é um programa que interpreta comandos. O terminal é a interface pela qual conversamos com ele. Neste livro usaremos o Bash. Quando escrevemos uma sequência de comandos em um arquivo e pedimos ao Bash que a execute, temos um script. Ele pode tanto economizar cinco minutos de trabalho repetitivo quanto repetir um erro milhares de vezes. Por isso, vamos aprender a observar o que os comandos recebem, o que devolvem e como avisam que falharam.
+
+A formação parte do terminal, passa pela programação em Bash e pelo processamento de texto com sed e awk, e chega ao tratamento de JSON com jq. Na parte operacional vamos trabalhar com APIs, concorrência, recuperação e testes. O projeto de fechamento será uma investigação de incidente. Este primeiro volume entrega a introdução e o capítulo piloto. Para estudar, abra o terminal na pasta formacao-shell do repositório, onde está a pasta lab. No Windows, use o terminal Linux do WSL. Os exemplos requerem Bash, grep e wc.
+
+## Capítulo 1 · O relatório da madrugada veio zerado
+
+Ao terminar este capítulo, você deverá conseguir responder a duas perguntas diferentes. Quantos erros apareceram no arquivo? O programa conseguiu ler o arquivo?
+
+### Antes do primeiro script
+
+Execute um comando de cada vez.
+
+```bash
+pwd
+ls lab
+cat lab/incidente.log
+```
+
+O primeiro mostra a pasta em que você está. O segundo lista o material do laboratório. O terceiro imprime cinco registros. Cada linha tem um código HTTP, um espaço e uma rota. Neste conjunto simplificado, um código entre 500 e 599 indica uma resposta de erro do servidor. Conte à mão. Há três dessas respostas, mesmo que uma mesma rota apareça mais de uma vez.
+
+### Do comando ao script
+
+```bash
+grep -E '^5[0-9]{2} ' lab/incidente.log
+```
+
+grep lê o arquivo linha por linha. A opção -E aceita a expressão regular usada aqui. O acento circunflexo fixa o início da linha. O dígito 5 seguido de dois algarismos e de um espaço corresponde ao primeiro campo do registro. As aspas simples fazem o Bash entregar a expressão ao grep como um único argumento. A saída traz três linhas. Para contá-las, vamos usar um segundo programa.
+
+```bash
+grep -E '^5[0-9]{2} ' lab/incidente.log | wc -l
+bash lab/legado.sh lab/incidente.log
+```
+
+O pipe liga a saída padrão do primeiro programa à entrada padrão do segundo. wc -l conta as quebras de linha recebidas. Os arquivos deste laboratório terminam cada registro com uma quebra de linha. O segundo comando executa a mesma operação a partir de um script. Abra lab/legado.sh e observe "$1". O Bash substitui essa expressão pelo primeiro argumento passado ao script. As aspas mantêm o caminho inteiro em um argumento, inclusive se ele contiver espaços.
+
+### Laboratório guiado · Reproduza a falha
+
+Execute os dois casos e anote sua previsão antes de olhar a saída.
+
+```bash
+bash lab/legado.sh lab/normal.log
+bash lab/legado.sh lab/ausente.log
+echo "$?"
+```
+
+Em uma configuração padrão do Bash, os dois casos imprimem zero. No segundo aparece também uma mensagem de erro, mas o último comando imprime 0, o código de sucesso do script. Como isso aconteceu? grep tentou abrir um arquivo que não existe e escreveu o diagnóstico na saída de erro. wc recebeu uma entrada vazia, contou zero quebras de linha e terminou com sucesso. Por padrão, o código da pipeline vem do último comando. O terminal mostra mensagens de dois canais na mesma tela. Um programa que captura só o relatório pode receber apenas o zero.
+
+Para enxergar os canais separadamente, execute na pasta extraída:
+
+```bash
+bash lab/legado.sh lab/ausente.log > contagem.txt 2> diagnostico.txt
+echo "$?"
+cat contagem.txt
+cat diagnostico.txt
+```
+
+O sinal > grava a saída padrão em um arquivo. A forma 2> grava a saída de erro em outro. Ambos substituem o conteúdo anterior desses arquivos. Leia o código de saída imediatamente após executar o script, pois cada novo comando atualiza $?.
+
+### Exercício · Corrija o contrato
+
+Escreva uma versão que atenda à tabela. Entre as entradas válidas deste piloto, cada linha segue o formato mostrado acima.
+
+| Entrada | Saída padrão | Saída de erro | Código |
+|---|---|---|---|
+| incidente.log | 3 | vazia | 0 |
+| normal.log | 0 | vazia | 0 |
+| ausente.log | vazia | diagnóstico | 1 |
+
+Experimente grep -Ec com cada entrada e consulte $? após cada tentativa. A opção -c já conta as linhas selecionadas. O grep usa 0 quando encontra correspondência, 1 quando não encontra e um código maior que 1 para um erro. Para o relatório, uma busca válida sem correspondências é sucesso. É por isso que simplesmente ativar pipefail não resolve todo o exercício.
+
+### Solução comentada
+
+Leia lab/solucao.sh. O teste inicial verifica quantos argumentos o usuário forneceu. Em seguida, total=$(...) captura a saída padrão do grep. A mensagem de diagnóstico continua no canal de erro. O if consulta o status da atribuição, que nesse caso é o status do grep. Quando a busca encontra linhas, o script imprime a contagem. Quando não encontra, imprime zero. Quando falha, encerra com código 1 sem publicar uma contagem parcial.
+
+```bash
+bash lab/solucao.sh lab/incidente.log
+bash lab/solucao.sh lab/normal.log
+bash lab/solucao.sh lab/ausente.log
+echo "$?"
+```
+
+**Desafio de transferência.** Copie normal.log para um nome com espaços e execute o script usando aspas no caminho. Depois acrescente ao arquivo uma linha com a rota /erro/500 e código 200. Preveja o total antes de executar. A resposta continua zero, porque a expressão examina a posição do código. Se o serviço mudar o formato de log, será necessário revisar essa premissa.
+
+### Conclusão
+
+Agora sabemos o que o zero da madrugada permite afirmar. Quando a leitura termina com sucesso, ele descreve as linhas do arquivo recebido. Quando a leitura falha, o chamador precisa receber um diagnóstico e um status de falha. Mesmo um zero válido não demonstra que o serviço estava saudável durante toda a madrugada. Para afirmar isso, também precisaríamos saber se o log cobre aquele período. No próximo capítulo vamos acompanhar argumentos e expansões para entender por que um script pode receber um arquivo diferente daquele que o operador pretendia passar.
