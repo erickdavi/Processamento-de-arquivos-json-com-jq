@@ -23,3 +23,5 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 ## Formação em Shell Script
 
 [Introdução e capítulo 1 — O relatório da madrugada veio zerado](formacao-shell/01-relatorio-da-madrugada.me) · [Arquivos do laboratório](formacao-shell/lab)
+
+[Capítulo 2 — Qual arquivo o script recebeu?](formacao-shell/02-argumentos-e-aspas.me)
