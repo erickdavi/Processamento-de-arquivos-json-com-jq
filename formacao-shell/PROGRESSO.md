@@ -9,6 +9,7 @@
 4. [04-comando-no-plantao.me](04-comando-no-plantao.me)
 5. [05-cli-do-relatorio.me](05-cli-do-relatorio.me)
 6. [06-inventario-de-logs.me](06-inventario-de-logs.me)
+7. [07-edicao-com-sed.me](07-edicao-com-sed.me)
 
 ## Cobertura curricular
 
@@ -19,7 +20,7 @@ Marcar uma competência depois de revisar a explicação, o laboratório e o res
 - [x] 3. Expansões, argumentos e arrays. Capítulos 2, 3 e prova prática do capítulo 5.
 - [x] 4. Funções, decisões, laços e CLI. Capítulo 5 com ajuda, opções, operandos, diagnóstico e retorno verificados.
 - [x] 5. Busca e composição. Capítulo 6 com find, sort, uniq, localidade e registros NUL. Diretório vazio e busca incompleta comparados.
-- [ ] 6. sed avançado. Pendente.
+- [x] 6. sed avançado. Capítulo 7 com intervalos, capturas, hold space, auditoria multilinha, diff e idempotência.
 - [ ] 7. awk básico. Pendente.
 - [ ] 8. awk avançado. Pendente.
 - [ ] 9. jq e relatório de compras. Material disponível no curso de jq. Falta integrar e avaliar na formação.

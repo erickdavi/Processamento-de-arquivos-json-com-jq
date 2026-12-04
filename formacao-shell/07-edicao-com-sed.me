@@ -1,0 +1,56 @@
+# Capítulo 7 · Alterar um timeout sem atingir os outros serviços
+
+O serviço de API precisa esperar até 30 segundos por uma resposta. A configuração tem três diretivas chamadas timeout. Uma substituição global alteraria também o worker e a interface web. Vamos gerar uma proposta de alteração, examinar o diff e conferir se reaplicar o filtro produz o mesmo arquivo.
+
+## Localize a fronteira
+
+Use Bash, GNU sed e diff a partir de `formacao-shell/`. O [arquivo do laboratório](lab/servicos.ini) usa cabeçalhos sem recuo, uma diretiva por linha e comentários iniciados por #. Leia antes de editar.
+
+```bash
+cat lab/servicos.ini
+sed -n '/^\[api\]$/,/^\[/p' lab/servicos.ini
+```
+
+A opção -n suprime a impressão automática. O comando p imprime cada linha dentro do intervalo. O primeiro endereço reconhece exatamente o cabeçalho [api]. O segundo reconhece a próxima linha que começa com um colchete. Repare que **[web] aparece na saída**. A linha que encerra um intervalo também pertence a ele. Isso é seguro para a substituição abaixo porque um cabeçalho não começa pela chave timeout.
+
+## Gere a proposta e confira o diff
+
+```bash
+pasta=$(mktemp -d)
+sed -E -f lab/timeout-api.sed lab/servicos.ini > "$pasta/proposta.ini"
+diff -u lab/servicos.ini "$pasta/proposta.ini"
+```
+
+O diff esperado remove a linha com o valor 10 da API e acrescenta a mesma linha com 30. O recuo e o comentário “# segundos” continuam no lugar. diff retorna 1 quando encontra diferenças, 0 quando as entradas são iguais e um valor maior em caso de erro.
+
+Abra o [filtro](lab/timeout-api.sed). As chaves aplicam a substituição somente ao intervalo selecionado. A opção -E habilita os grupos de captura entre parênteses. O primeiro grupo guarda tudo até o valor, inclusive os espaços. O segundo guarda o sufixo, que pode incluir um comentário. Na reposição, a referência ao grupo 1 é seguida pelos dígitos literais 30 e pela referência ao grupo 2. Uma linha comentada começa por # e por isso fica fora do padrão da diretiva.
+
+Esse filtro pressupõe o formato mostrado e uma diretiva ativa na seção esperada. O status zero do sed indica que ele conseguiu processar a entrada. Se a chave estiver ausente, a execução também pode terminar com zero. Compare o resultado com o requisito antes de aplicar uma mudança real.
+
+## Exercício · Gere uma trilha de auditoria
+
+Liste cada timeout ativo ao lado do cabeçalho a que pertence. Como o cabeçalho e o valor estão em linhas diferentes, o filtro precisa lembrar a última seção lida. Tente resolver antes de executar o bloco.
+
+```bash
+sed -nE '
+    /^\[/h
+    /^[[:blank:]]*timeout[[:blank:]]*=/ {
+        G
+        s/^([^\n]*)\n(.*)$/\2 | \1/
+        p
+    }
+' "$pasta/proposta.ini"
+```
+
+### Solução comentada
+
+A cada ciclo, sed lê uma linha no espaço de trabalho (*pattern space*). O comando h copia o cabeçalho para uma área auxiliar (*hold space*) que permanece disponível nos ciclos seguintes. Quando aparece uma diretiva, G acrescenta ao espaço de trabalho uma quebra de linha e o cabeçalho guardado. A substituição reorganiza as duas partes. Você deve encontrar worker com 10, api com 30 e web com 10. A linha de comentário não entra no relatório.
+
+## Fechamento · É possível executar duas vezes?
+
+```bash
+sed -E -f lab/timeout-api.sed "$pasta/proposta.ini" > "$pasta/segunda.ini"
+cmp "$pasta/proposta.ini" "$pasta/segunda.ini"
+```
+
+O silêncio do cmp acompanhado de status 0 significa que os arquivos são idênticos byte a byte. O diff da primeira execução demonstra o alcance da edição. A comparação da segunda demonstra a idempotência para essa entrada. No próximo capítulo, usaremos awk para calcular resultados a partir de registros e campos.

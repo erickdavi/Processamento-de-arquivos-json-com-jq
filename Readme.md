@@ -33,3 +33,5 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 5 — Um relatório para o operador e para o agendador](formacao-shell/05-cli-do-relatorio.me)
 
 [Capítulo 6 — Inventário de logs com find, sort e uniq](formacao-shell/06-inventario-de-logs.me)
+
+[Capítulo 7 — Edição de configuração com sed](formacao-shell/07-edicao-com-sed.me)
