@@ -18,6 +18,7 @@
 13. [13-coletas-em-paralelo.me](13-coletas-em-paralelo.me)
 14. [14-publicacao-com-lock.me](14-publicacao-com-lock.me)
 15. [15-agendamento-e-ambiente.me](15-agendamento-e-ambiente.me)
+16. [16-depuracao-e-testes.me](16-depuracao-e-testes.me)
 
 ## Cobertura curricular
 
@@ -33,11 +34,11 @@ Marcar uma competência depois de revisar a explicação, o laboratório e o res
 - [x] 8. awk avançado. Capítulo 9 com dois arquivos, funções, arrays associativos, custo em memória, cadastro vazio e chave duplicada.
 - [x] 9. jq e relatório de compras. Capítulo 10 integra as aulas existentes e valida dois lotes e um recorte por valor mínimo.
 - [x] 10. jq em escala e JSON Lines. Capítulo 11 compara lista, inputs e --stream, mede RSS e verifica entradas vazia e danificada.
-- [ ] 11. APIs, paginação e kubectl offline. Capítulo 12 publicado. HTTP local, cursor codificado, HTTP 410 e análise offline de captura sintética verificados. Falta executar o cliente kubectl em laboratório local.
+- [x] 11. APIs, paginação e kubectl offline. Capítulo 12 executado com kubectl v1.31.9 e API em loopback. Respostas de kubectl e curl idênticas, duas páginas, HTTP 410 e análise da captura após desligar a API.
 - [x] 12. Concorrência e cancelamento. Capítulo 13. Três entradas produziram 2, 0 e 1 na ordem original. JSON truncado retornou 5. TERM durante a leitura de FIFO retornou 143, sem leitor remanescente. Ambas as falhas produziram zero bytes em stdout.
 - [x] 13. Sinais, locks e recuperação. Capítulo 14. Repetição comparada byte a byte, disputa por lock (75), TERM (143), limpeza e recuperação após entrada inválida (2).
 - [x] 14. Agendamento e ambiente. Capítulo 15. Chamada executada em / com env -i, log e preservação do resultado conferidos. Duas ocorrências UTC calculadas por systemd-analyze. Entrada de crontab apresentada como exemplo, sem disparo por daemon.
-- [ ] 15. Depuração, ShellCheck, Bats e CI. Pendente.
+- [ ] 15. Depuração, ShellCheck, Bats e CI. Capítulo 16 publicado. Bash -x, ShellCheck 0.11.0 e Bats 1.11.1 executados. Dois testes passaram, a mutação quebrou apenas o primeiro e restaurar o script recuperou ambos. Falta confirmar execução remota do workflow.
 - [ ] 16. Portabilidade e desempenho. Pendente.
 
 ## Fechamento

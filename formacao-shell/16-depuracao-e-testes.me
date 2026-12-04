@@ -1,0 +1,54 @@
+# Capítulo 16 · O último chamado sumiu do relatório
+
+Um arquivo exportado termina em `fechada`, sem uma quebra de linha depois da última letra. O painel deveria contar esse chamado. Durante uma revisão, alguém simplifica o laço de leitura do publicador. Como descobrir se a mudança alterou a contagem antes que o relatório chegue ao plantão?
+
+## Laboratório guiado
+
+Em Linux ou WSL, abra Bash em `formacao-shell/`. Use o [publicador](lab/publicar-filas.sh), a [suíte de testes](lab/publicar-filas.bats), ShellCheck e Bats Core. Faça as experiências em uma cópia.
+
+```bash
+ensaio=$(mktemp -d)
+cp lab/publicar-filas.{sh,bats} "$ensaio/"
+printf 'aberta\nfechada' > "$ensaio/turno"
+bash -n "$ensaio/publicar-filas.sh"
+bash -x "$ensaio/publicar-filas.sh" "$ensaio/turno" "$ensaio" 2>"$ensaio/rastro"
+grep -F 'fechadas=1' "$ensaio/rastro"
+cat "$ensaio/filas.txt"
+shellcheck "$ensaio/publicar-filas.sh"
+bats "$ensaio/publicar-filas.bats"
+```
+
+O Bash aceita a sintaxe. No rastro aparece a atribuição `fechadas=1`. O relatório contém uma aberta e uma fechada. O modo `-x` registra comandos após a expansão das variáveis, por isso este ensaio usa dados fictícios. O ShellCheck lê o código e procura construções problemáticas. O Bats executa dois casos com entradas conhecidas. Em cada teste, `run` guarda o status e a saída do processo para as verificações seguintes. O segundo caso compara o relatório anterior byte a byte depois de uma entrada inválida.
+
+## Exercício · Faça um teste falhar pelo motivo certo
+
+Na cópia, remova a condição que processa o conteúdo residual de `read`. Antes de executar, escreva qual caso deve falhar e qual contagem espera encontrar. A seguir, observe a diferença entre o diagnóstico estático e o de comportamento.
+
+```bash
+sed -i 's/ || \[\[ -n \$estado \]\]//' "$ensaio/publicar-filas.sh"
+shellcheck "$ensaio/publicar-filas.sh"
+codigo=0
+bats "$ensaio/publicar-filas.bats" || codigo=$?
+printf 'status da suíte=%s\n' "$codigo"
+bash "$ensaio/publicar-filas.sh" "$ensaio/turno" "$ensaio"
+cat "$ensaio/filas.txt"
+```
+
+### Solução comentada
+
+A alteração mantém um programa Bash válido. O ShellCheck termina com sucesso. O primeiro teste falha e o segundo passa. O relatório da cópia mostra `fechadas=0`. Ao encontrar o fim do arquivo antes de uma quebra de linha, `read` devolve falha, mas deixa a palavra lida em `estado`. A condição removida permitia processar essa palavra. Restaure o publicador e confira que o teste volta a passar.
+
+```bash
+cp lab/publicar-filas.sh "$ensaio/"
+bats "$ensaio/publicar-filas.bats"
+```
+
+## Repita no pull request
+
+O [fluxo de integração contínua](../.github/workflows/testar-publicador.yml) roda em Linux quando o PR altera o publicador, seus testes ou o próprio fluxo. O runner instala ShellCheck e Bats, analisa o script e executa a mesma suíte do laboratório. Abra a execução referente ao commit que você revisou. Uma falha do primeiro teste aponta para a leitura da entrada ou a geração do relatório. Uma falha na instalação dos pacotes exige examinar o ambiente antes de atribuir a causa ao script.
+
+## Conclusão
+
+O caso da última linha mostra por que vale guardar uma entrada pequena que reproduza o incidente. O rastro localiza a decisão tomada pelo Bash. O teste compara o resultado observado pelo operador e continua verificando esse comportamento nas revisões seguintes.
+
+[Capítulo anterior](15-agendamento-e-ambiente.me) · [Índice](../Readme.md) · [Checklist](PROGRESSO.md)

@@ -22,6 +22,18 @@ jq '{nomes:[.items[].metadata.name], proxima:.metadata.continue}' "$dados/primei
 
 Você verá `api-1`, `fila-1` e o cursor `lote+2=`. O campo `items` descreve esta página. O cursor indica como solicitar a próxima. Trate-o como um valor opaco. Um sinal de mais pode virar espaço se você concatenar o cursor diretamente à URL.
 
+## Capture a primeira página com o cliente kubectl
+
+Antes de desligar o servidor do laboratório, faça a mesma consulta com kubectl instalado. O kubeconfig vazio e o endereço de loopback mantêm o ensaio independente das credenciais e do contexto de um cluster. A opção `--raw` envia o caminho indicado diretamente à API local. Quem usa esse modo também assume a paginação.
+
+```bash
+kubectl --kubeconfig=/dev/null --server="$origem" get --raw '/api/v1/pods?limit=2' > "$dados/pagina-kubectl.json"
+cmp "$dados/primeira.json" "$dados/pagina-kubectl.json"
+jq -r '.metadata.continue' "$dados/pagina-kubectl.json"
+```
+
+A comparação termina com sucesso e o cursor é `lote+2=`. O arquivo pode acompanhar o chamado para análise posterior com jq. Execute o próximo bloco antes de encerrar a sessão para coletar também a segunda página.
+
 ## Percorra as páginas
 
 Leia o [coletor Bash](lab/paginar-pods.sh). Cada volta do laço envia o mesmo limite e usa `--data-urlencode` para transportar o cursor. O jq verifica o formato e extrai um objeto por linha. Um cursor vazio encerra a coleta, inclusive se a última página estiver cheia. O coletor interrompe a execução se receber o mesmo cursor duas vezes. Ele guarda as linhas em um diretório temporário e só escreve na saída padrão quando percorreu a coleção inteira.
