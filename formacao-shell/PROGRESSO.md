@@ -15,6 +15,7 @@
 10. [10-relatorio-de-compras.me](10-relatorio-de-compras.me)
 11. [11-eventos-jsonl.me](11-eventos-jsonl.me)
 12. [12-paginacao-de-pods.me](12-paginacao-de-pods.me)
+13. [13-coletas-em-paralelo.me](13-coletas-em-paralelo.me)
 
 ## Cobertura curricular
 
@@ -31,7 +32,7 @@ Marcar uma competência depois de revisar a explicação, o laboratório e o res
 - [x] 9. jq e relatório de compras. Capítulo 10 integra as aulas existentes e valida dois lotes e um recorte por valor mínimo.
 - [x] 10. jq em escala e JSON Lines. Capítulo 11 compara lista, inputs e --stream, mede RSS e verifica entradas vazia e danificada.
 - [ ] 11. APIs, paginação e kubectl offline. Capítulo 12 publicado. HTTP local, cursor codificado, HTTP 410 e análise offline de captura sintética verificados. Falta executar o cliente kubectl em laboratório local.
-- [ ] 12. Concorrência e cancelamento. Pendente.
+- [x] 12. Concorrência e cancelamento. Capítulo 13. Três entradas produziram 2, 0 e 1 na ordem original. JSON truncado retornou 5. TERM durante a leitura de FIFO retornou 143, sem leitor remanescente. Ambas as falhas produziram zero bytes em stdout.
 - [ ] 13. Sinais, locks e recuperação. Pendente.
 - [ ] 14. Agendamento e ambiente. Pendente.
 - [ ] 15. Depuração, ShellCheck, Bats e CI. Pendente.

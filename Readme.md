@@ -45,3 +45,5 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 11 — Eventos JSON Lines em escala](formacao-shell/11-eventos-jsonl.me)
 
 [Capítulo 12 — Inventário paginado de pods](formacao-shell/12-paginacao-de-pods.me)
+
+[Capítulo 13 — Duas coletas ao mesmo tempo](formacao-shell/13-coletas-em-paralelo.me)
