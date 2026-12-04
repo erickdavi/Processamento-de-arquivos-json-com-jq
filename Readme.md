@@ -35,3 +35,5 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 6 — Inventário de logs com find, sort e uniq](formacao-shell/06-inventario-de-logs.me)
 
 [Capítulo 7 — Edição de configuração com sed](formacao-shell/07-edicao-com-sed.me)
+
+[Capítulo 8 — Taxa de erros HTTP com awk](formacao-shell/08-taxa-http-com-awk.me)
