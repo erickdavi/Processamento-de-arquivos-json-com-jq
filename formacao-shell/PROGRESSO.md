@@ -19,6 +19,8 @@
 14. [14-publicacao-com-lock.me](14-publicacao-com-lock.me)
 15. [15-agendamento-e-ambiente.me](15-agendamento-e-ambiente.me)
 16. [16-depuracao-e-testes.me](16-depuracao-e-testes.me)
+17. [17-portabilidade-e-desempenho.me](17-portabilidade-e-desempenho.me)
+18. [18-diagnostico-de-incidente.me](18-diagnostico-de-incidente.me)
 
 ## Cobertura curricular
 
@@ -38,10 +40,10 @@ Marcar uma competência depois de revisar a explicação, o laboratório e o res
 - [x] 12. Concorrência e cancelamento. Capítulo 13. Três entradas produziram 2, 0 e 1 na ordem original. JSON truncado retornou 5. TERM durante a leitura de FIFO retornou 143, sem leitor remanescente. Ambas as falhas produziram zero bytes em stdout.
 - [x] 13. Sinais, locks e recuperação. Capítulo 14. Repetição comparada byte a byte, disputa por lock (75), TERM (143), limpeza e recuperação após entrada inválida (2).
 - [x] 14. Agendamento e ambiente. Capítulo 15. Chamada executada em / com env -i, log e preservação do resultado conferidos. Duas ocorrências UTC calculadas por systemd-analyze. Entrada de crontab apresentada como exemplo, sem disparo por daemon.
-- [ ] 15. Depuração, ShellCheck, Bats e CI. Capítulo 16 publicado. Bash -x, ShellCheck 0.11.0 e Bats 1.11.1 executados. Dois testes passaram, a mutação quebrou apenas o primeiro e restaurar o script recuperou ambos. Falta confirmar execução remota do workflow.
-- [ ] 16. Portabilidade e desempenho. Pendente.
+- [x] 15. Depuração, ShellCheck, Bats e CI. Capítulo 16 publicado. Bash -x, ShellCheck 0.11.0 e Bats 1.11.1 executados. Dois testes passaram, a mutação quebrou apenas o primeiro e restaurar o script recuperou ambos. [Execução do publicador aprovada no GitHub Actions](https://github.com/erickdavi/Processamento-de-arquivos-json-com-jq/actions/runs/47358547277).
+- [x] 16. Portabilidade e desempenho. Capítulo 17. Bash, dash e awk produziram 2000 em 20000 entradas, retorno 2 sem saída parcial e zero para entrada vazia. Três rodadas cronometradas por implementação.
 
 ## Fechamento
 
-- [ ] Projeto de diagnóstico de incidente e avaliação prática.
+- [x] Projeto de diagnóstico de incidente e avaliação prática. Capítulo 18, rubrica de 10 pontos. Reproduzidos 2/7 erros, API 2/4, equipe pagamentos, ausência de tráfego da fila e de cadastro da web. Registro inválido na linha 8 retornou 2 e preservou o resumo.
 - [ ] Revisão editorial, navegação e execução completa dos laboratórios.

@@ -1,0 +1,75 @@
+# Capítulo 18 · Projeto final — O checkout está devolvendo 503
+
+Às 10h05 UTC o plantão recebe um alerta de falhas no checkout. Há três fontes no pacote de diagnóstico: um recorte de requisições HTTP, o cadastro de responsáveis e um registro de mudanças. Seu trabalho é entregar um boletim reproduzível com impacto, equipe a acionar e a próxima evidência necessária. Todos os dados são fictícios e o exercício funciona offline.
+
+## Laboratório guiado · Prepare o pacote
+
+Em Bash, dentro de `formacao-shell/`, execute os blocos na mesma sessão. Vamos reutilizar os filtros dos capítulos 8 e 9. Os registros de tráfego representam uma amostra entre 10h00 e 10h05 UTC. Cada linha representa uma requisição observada.
+
+```bash
+caso=$(mktemp -d)
+cp lab/requisicoes.tsv "$caso/trafego.tsv"
+cp lab/inventario.tsv "$caso/equipes.tsv"
+printf '%s\n' '{"hora":"09:58Z","servico":"api","mudanca":"release-42"}' \
+    '{"hora":"10:02Z","servico":"web","mudanca":"tema-8"}' > "$caso/mudancas.jsonl"
+```
+
+## Avaliação prática
+
+Antes de ler a solução, entregue um boletim de até seis linhas e os comandos que permitem reproduzi-lo. Use estes critérios para corrigir seu trabalho.
+
+| Entrega | Pontos |
+|---|---:|
+| Calcular erros 5xx, total e taxa para a janela inteira e para o serviço afetado | 3 |
+| Cruzar com o cadastro e distinguir ausência de tráfego de ausência de cadastro | 2 |
+| Identificar a mudança relevante, delimitar a hipótese e pedir uma evidência que possa refutá-la | 2 |
+| Demonstrar que um registro inválido impede a publicação de um novo resumo | 2 |
+| Repetir a análise com a mesma entrada e comparar a saída | 1 |
+
+Para cada linha, atribua os pontos quando conseguir reproduzir toda a entrega. Se o resumo parcial chegar ao boletim, refaça o teste de falha antes de considerar o projeto concluído.
+
+## Solução comentada · Do recorte ao boletim
+
+```bash
+resumir() (
+    set -eo pipefail
+    export LC_ALL=C
+    tmp=$(mktemp "$caso/.resumo.XXXXXXXX")
+    trap 'rm -f -- "$tmp"' EXIT
+    awk -f lab/taxa-http.awk "$1" | sort > "$tmp" || exit "$?"
+    mv -- "$tmp" "$caso/resumo.tsv"
+)
+resumir "$caso/trafego.tsv"
+cat "$caso/resumo.tsv"
+LC_ALL=C awk -F '\t' '{n+=$2; e+=$3} END {if(n) printf "%d/%d = %.1f%%\n",e,n,100*e/n}' "$caso/resumo.tsv"
+awk -f lab/cruzar.awk "$caso/equipes.tsv" "$caso/resumo.tsv" | LC_ALL=C sort
+jq -r 'select(.servico=="api") | [.hora,.mudanca] | @tsv' "$caso/mudancas.jsonl"
+```
+
+A API teve dois erros em quatro requisições (50,0%). A web teve zero em três. No recorte inteiro, dois erros em sete representam 28,6%. Somar numeradores e denominadores preserva o peso de cada serviço. Uma média simples das duas taxas daria 25% e distorceria o impacto.
+
+O cruzamento aponta pagamentos como responsável pela API. A fila está cadastrada sem tráfego observado. A web aparece no tráfego sem equipe cadastrada. Esses resultados dão origem a investigações diferentes.
+
+> **Boletim de plantão, 10h05 UTC.** No recorte de sete requisições, duas falharam com 5xx, ambas na API (2/4). Acionar pagamentos. A release-42 da API ocorreu às 09h58 UTC. Solicitar taxa anterior e erros por versão das réplicas durante a janela para verificar se as falhas se concentram na versão nova. O recorte não identifica clientes únicos nem comprova a causa.
+
+## Prova de recuperação
+
+```bash
+cp "$caso/resumo.tsv" "$caso/referencia"
+resumir "$caso/trafego.tsv"
+cmp "$caso/referencia" "$caso/resumo.tsv"
+cp "$caso/trafego.tsv" "$caso/incompleto.tsv"
+printf 'api\tinvalido\n' >> "$caso/incompleto.tsv"
+codigo=0
+resumir "$caso/incompleto.tsv" || codigo=$?
+printf 'status=%s\n' "$codigo"
+cmp "$caso/referencia" "$caso/resumo.tsv"
+```
+
+O diagnóstico aponta a oitava linha e o status é 2. O resumo anterior permanece idêntico. O pipeline precisa de `pipefail` porque sort pode terminar com sucesso mesmo após uma falha de awk. Para que a função também funcione quando o chamador testar seu retorno com `if` ou `||`, a etapa de geração verifica o pipeline explicitamente.
+
+## Conclusão
+
+O boletim agora pode ser auditado desde os arquivos de entrada até a decisão de acionar pagamentos. O relatório quantifica o impacto dentro da janela observada, deixa a causa como hipótese verificável e preserva a última versão válida se a próxima coleta vier danificada.
+
+[Capítulo anterior](17-portabilidade-e-desempenho.me) · [Índice](../Readme.md) · [Checklist](PROGRESSO.md)

@@ -1,0 +1,96 @@
+# Capítulo 17 · O coletor cabe na imagem de manutenção?
+
+O host de manutenção tem dash e awk. Seu notebook usa Bash. A tarefa é contar respostas HTTP 5xx em um arquivo com um código por linha. Antes de levar o coletor ao host, precisamos responder a duas perguntas: ele funciona com o interpretador disponível e termina dentro da janela de coleta?
+
+## Laboratório guiado
+
+Em Linux ou WSL, abra Bash com dash, awk e Python 3 disponíveis. Crie uma entrada conhecida e um leitor que use a sintaxe comum a sh, dash e Bash. O contrato aceita códigos inteiros de 100 a 599. Uma entrada vazia tem contagem zero. Um registro inválido invalida o lote inteiro.
+
+```bash
+dados=$(mktemp -d)
+awk 'BEGIN {for (i=1;i<=20000;i++) print (i%10 ? 200 : 503)}' > "$dados/status"
+cat > "$dados/contar.sh" <<'SH'
+#!/bin/sh
+erros=0
+while IFS= read -r codigo || [ -n "$codigo" ]; do
+    case $codigo in
+        5[0-9][0-9]) erros=$((erros + 1)) ;;
+        [1-4][0-9][0-9]) ;;
+        *) exit 2 ;;
+    esac
+done
+printf '%s\n' "$erros"
+SH
+cat > "$dados/contar.awk" <<'AWK'
+$0 !~ /^[1-5][0-9][0-9]$/ { invalido=1; exit 2 }
+/^5/ { erros++ }
+END { if (!invalido) print erros+0 }
+AWK
+for shell in bash dash; do
+    "$shell" "$dados/contar.sh" < "$dados/status" > "$dados/$shell.out"
+done
+awk -f "$dados/contar.awk" < "$dados/status" > "$dados/awk.out"
+printf '2000\n' > "$dados/esperado"
+for modo in bash dash awk; do cmp "$dados/esperado" "$dados/$modo.out"; done
+```
+
+A cada dez linhas, uma é 503. Por isso o valor esperado vem do gerador e pode revelar inclusive um erro comum às três execuções. O script usa `case`, `[ ]` e expansão aritmética. Arrays e `[[ ]]` dos capítulos anteriores exigem Bash. Uma linha inicial com `#!/bin/sh` expressa o contrato com o interpretador, mas não torna extensões de Bash compatíveis.
+
+## Meça o custo da leitura
+
+```bash
+python3 - "$dados" <<'PY'
+from pathlib import Path
+from statistics import median
+from subprocess import run
+from time import perf_counter
+import sys
+
+pasta = Path(sys.argv[1])
+comandos = {"bash": ["bash", pasta/"contar.sh"], "dash": ["dash", pasta/"contar.sh"],
+            "awk": ["awk", "-f", pasta/"contar.awk"]}
+tempos = {nome: [] for nome in comandos}
+for rodada in range(3):
+    ordem = list(comandos)
+    for nome in ordem[rodada:] + ordem[:rodada]:
+        with (pasta/"status").open("rb") as entrada:
+            inicio = perf_counter()
+            resultado = run(comandos[nome], stdin=entrada, capture_output=True, check=True)
+            tempos[nome].append(perf_counter() - inicio)
+            assert resultado.stdout == b"2000\n"
+for nome, segundos in tempos.items():
+    print(nome, round(1000 * median(segundos), 2), "ms")
+PY
+```
+
+Cada amostra inclui iniciar o processo e ler os mesmos dados. Gerar o arquivo fica fora da medição. A mediana reduz a influência de uma execução isolada e a rotação evita deixar sempre o mesmo leitor por último. Registre o volume, o host e as três medianas ao estimar uma janela operacional.
+
+## Exercício · Uma otimização pode esconder um erro?
+
+Acrescente uma linha inválida depois de um 503. Verifique se alguma versão publica uma contagem parcial. Depois repita com uma entrada vazia.
+
+```bash
+printf '503\nXYZ\n' > "$dados/ruim"
+for modo in bash dash awk; do
+    case $modo in
+        awk) set -- awk -f "$dados/contar.awk" ;;
+        *) set -- "$modo" "$dados/contar.sh" ;;
+    esac
+    codigo=0
+    "$@" < "$dados/ruim" > "$dados/parcial" || codigo=$?
+    printf '%s: status=%s bytes=%s vazio=' "$modo" "$codigo" "$(wc -c < "$dados/parcial")"
+    "$@" < /dev/null
+done
+```
+
+### Solução comentada
+
+Os três casos devolvem status 2, zero bytes parciais e contagem 0 para a entrada vazia. No awk, `exit` ainda conduz ao bloco END. A variável `invalido` impede que esse bloco divulgue a contagem parcial. Só depois dessas comparações o tempo passa a ser um critério de escolha.
+
+## Conclusão
+
+Para implantar no host, registre o interpretador e os utilitários exigidos, os resultados nos casos de borda e o tempo medido com volume representativo. O teste em Bash e dash dá evidência para esses dois ambientes Linux. Outras plataformas precisam da mesma verificação.
+
+[Capítulo anterior](16-depuracao-e-testes.me) · [Índice](../Readme.md) · [Checklist](PROGRESSO.md)
+
+[Projeto final](18-diagnostico-de-incidente.me)

@@ -53,3 +53,7 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 15 — Agendamento e ambiente](formacao-shell/15-agendamento-e-ambiente.me)
 
 [Capítulo 16 — Depuração, ShellCheck, Bats e CI](formacao-shell/16-depuracao-e-testes.me)
+
+[Capítulo 17 — Portabilidade e desempenho](formacao-shell/17-portabilidade-e-desempenho.me)
+
+[Capítulo 18 — Projeto final e avaliação prática](formacao-shell/18-diagnostico-de-incidente.me)
