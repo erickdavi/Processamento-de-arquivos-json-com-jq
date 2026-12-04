@@ -1,0 +1,68 @@
+# Capítulo 6 · Quais serviços produzem logs com o mesmo nome?
+
+O plantão recebeu uma árvore de diretórios copiada de vários serviços. Antes de reunir os logs em uma única pasta, precisamos descobrir quais nomes se repetem. Dois arquivos chamados `acesso.log` podem conter eventos diferentes. O inventário deste capítulo conta ocorrências de cada nome e mantém os arquivos de origem intactos.
+
+## Monte uma árvore pequena
+
+Use Bash e as ferramentas GNU find, sort e uniq em Linux ou WSL. Execute os blocos na mesma sessão. Os arquivos podem ficar vazios, pois a investigação usa os nomes e os tipos registrados no diretório.
+
+```bash
+pasta=$(mktemp -d)
+mkdir -p "$pasta/api" "$pasta/web" "$pasta/vazio"
+touch "$pasta/api/acesso.log" "$pasta/web/acesso.log" "$pasta/web/turno noite.log"
+touch "$pasta/api/leia.txt"
+ln -s ../api/acesso.log "$pasta/web/atalho.log"
+```
+
+Preveja a resposta. Há três arquivos regulares com extensão .log, distribuídos entre dois nomes distintos. O link simbólico permitiria chegar a um desses arquivos por outro caminho. O find, com seu comportamento padrão e o teste `-type f`, deixa esse link de fora.
+
+## Construa a consulta
+
+```bash
+inventariar() (
+    set -o pipefail
+    export LC_ALL=C
+    find "$1" -type f -name '*.log' -printf '%f\0' |
+        sort -z |
+        uniq -zc
+)
+inventariar "$pasta" > "$pasta/inventario.nul"
+while IFS= read -r -d '' registro; do
+    printf '<%s>\n' "$registro"
+done < "$pasta/inventario.nul"
+```
+
+O padrão entre aspas chega ao find, que o aplica em cada diretório. A diretiva %f emite só o nome final. Usar o caminho completo aqui faria cada acesso.log parecer único. O byte NUL marca o fim de cada nome e pode fazer isso sem ambiguidade, inclusive quando há uma quebra de linha no próprio nome.
+
+O sort agrupa nomes iguais. Em seguida, uniq conta repetições **adjacentes**. A opção -z conserva o NUL como separador nas duas etapas. A localidade C torna a ordenação previsível por bytes. Você verá duas linhas entre sinais de menor e maior, com contagens 2 para acesso.log e 1 para turno noite.log. Os espaços antes das contagens fazem parte da apresentação de uniq.
+
+A função usa parênteses para limitar as opções e a localidade à sua execução. O status da pipeline leva em conta uma falha na busca por causa de pipefail. Em uma árvore parcialmente acessível, o find pode emitir alguns nomes antes de falhar. Quem consome o inventário deve verificar o status antes de usar o arquivo.
+
+## Exercício · Diferencie uma busca vazia de uma busca incompleta
+
+Crie um arquivo cujo nome contém uma quebra de linha. Confirme quantos registros há na saída. Depois execute a mesma função sobre o diretório vazio e sobre um caminho inexistente. Anote tamanho e status antes de ler a solução.
+
+### Solução comentada
+
+```bash
+touch "$pasta/api/"$'duas\nlinhas.log'
+if inventariar "$pasta" > "$pasta/inventario.nul"; then
+    while IFS= read -r -d '' registro; do
+        printf '%q\n' "$registro"
+    done < "$pasta/inventario.nul"
+fi
+inventariar "$pasta/vazio" > "$pasta/vazio.nul"
+printf 'status vazio = %d\n' "$?"
+wc -c < "$pasta/vazio.nul"
+if inventariar "$pasta/ausente" > "$pasta/parcial.nul"; then
+    printf 'inventário disponível\n'
+else
+    printf 'inventário incompleto\n' >&2
+fi
+```
+
+A primeira consulta mostra três registros distintos. O printf com %q torna a quebra de linha visível em uma representação que o Bash consegue reler. Contar linhas com wc -l no arquivo binário confundiria conteúdo com separador. A segunda consulta termina com status 0 e gera zero bytes. A terceira produz um diagnóstico do find e entra no else, mesmo que sort e uniq consigam processar a entrada vazia.
+
+## Conclusão
+
+O inventário responde quais nomes colidiriam ao reunir os logs. Ele não compara o conteúdo dos arquivos. Para reaproveitar esse fluxo, defina primeiro o que identifica um registro, preserve seu delimitador entre as ferramentas e só interprete a saída depois de verificar o status da busca.

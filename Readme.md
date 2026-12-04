@@ -31,3 +31,5 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 4 — O comando funciona no terminal e falha no plantão](formacao-shell/04-comando-no-plantao.me)
 
 [Capítulo 5 — Um relatório para o operador e para o agendador](formacao-shell/05-cli-do-relatorio.me)
+
+[Capítulo 6 — Inventário de logs com find, sort e uniq](formacao-shell/06-inventario-de-logs.me)
