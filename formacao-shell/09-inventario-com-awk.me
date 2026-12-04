@@ -1,0 +1,59 @@
+# Capítulo 9 · Quem responde pelo serviço que apareceu no log?
+
+O relatório do capítulo 8 encontrou tráfego em api e web. O cadastro do plantão lista api e fila. Se o relatório mostrar apenas os nomes presentes nas duas fontes, justamente as duas divergências desaparecem. Vamos produzir uma linha por serviço que apareça em qualquer uma delas.
+
+## Laboratório guiado
+
+Execute em Bash na pasta `formacao-shell/`. O [inventário](lab/inventario.tsv) relaciona serviço e equipe, separados por tabulação. A segunda entrada será o resumo já validado pelo programa do capítulo anterior. Use os blocos na mesma sessão e prossiga depois de confirmar que a geração do resumo terminou com status zero.
+
+```bash
+pasta=$(mktemp -d)
+LC_ALL=C awk -f lab/taxa-http.awk lab/requisicoes.tsv > "$pasta/resumo.tsv"
+echo "$?"
+cat lab/inventario.tsv
+```
+
+Preveja as linhas de fila e web antes de executar a consulta. Qual coluna permite decidir se há uma equipe para acionar?
+
+```bash
+set -o pipefail
+LC_ALL=C awk -f lab/cruzar.awk lab/inventario.tsv "$pasta/resumo.tsv" | LC_ALL=C sort
+```
+
+| Serviço | Equipe | Requisições | Situação |
+|---|---|---:|---|
+| api | pagamentos | 4 | observado |
+| fila | mensageria | 0 | sem_trafego_observado |
+| web | - | 3 | sem_cadastro |
+
+As sete requisições originais estão contabilizadas. O zero de fila significa ausência de registros na amostra. Para concluir se houve indisponibilidade seria preciso investigar também a cobertura do log.
+
+## Como o cruzamento funciona
+
+Leia o [programa de referência](lab/cruzar.awk). A primeira regra escolhe o cadastro comparando FILENAME com o caminho recebido em ARGV[1]. Forneça dois caminhos distintos na ordem do exemplo. Essa comparação continua funcionando quando o primeiro arquivo está vazio. A técnica frequente de comparar NR com FNR pode confundir o segundo arquivo com o primeiro nesse caso, porque o contador global também começa em um.
+
+A ação grava a equipe em um array indexado pelo serviço. O comando next encerra o processamento daquele registro. A regra seguinte consome as quatro colunas do resumo do capítulo 8 e guarda o volume. A função rejeitar centraliza o diagnóstico com arquivo e número da linha. Uma segunda ocorrência da mesma chave é ambígua no contrato deste relatório e encerra a leitura antes da impressão.
+
+No END, o primeiro laço percorre o cadastro inteiro. O segundo acrescenta os nomes observados que faltam no cadastro. A expressão `s in equipe` verifica se a chave existe. A memória necessária cresce com o número de serviços distintos. O custo de guardar uma linha por requisição foi evitado ao reaproveitar a agregação do capítulo 8.
+
+## Exercício · Simule duas falhas de cadastro
+
+Primeiro forneça um inventário vazio. Depois mantenha o inventário original e atribua outra equipe a api numa linha adicional. Anote quais resultados ainda podem ser usados pelo operador.
+
+```bash
+touch "$pasta/vazio.tsv"
+awk -f lab/cruzar.awk "$pasta/vazio.tsv" "$pasta/resumo.tsv" | LC_ALL=C sort
+cp lab/inventario.tsv "$pasta/duplicado.tsv"
+printf 'api\toutra-equipe\n' >> "$pasta/duplicado.tsv"
+awk -f lab/cruzar.awk "$pasta/duplicado.tsv" "$pasta/resumo.tsv" > "$pasta/saida"
+echo "$?"
+wc -c < "$pasta/saida"
+```
+
+### Solução comentada
+
+Com o cadastro vazio, api e web aparecem como sem_cadastro e seus volumes continuam sendo 4 e 3. Com a duplicação, o diagnóstico identifica a linha 3 e o processo retorna 2. A saída tem zero bytes. Publicar o nome da última equipe lida nesse caso esconderia a divergência que motivou a consulta.
+
+## Conclusão
+
+Ao colocar os dados lado a lado, o plantão consegue formular duas perguntas diferentes. Para fila, interessa saber se havia tráfego esperado naquele intervalo. Para web, interessa identificar quem mantém o serviço. Ambas as pistas continuam visíveis porque o relatório preserva os nomes encontrados em qualquer fonte.

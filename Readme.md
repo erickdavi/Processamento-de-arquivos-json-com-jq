@@ -37,3 +37,5 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 7 — Edição de configuração com sed](formacao-shell/07-edicao-com-sed.me)
 
 [Capítulo 8 — Taxa de erros HTTP com awk](formacao-shell/08-taxa-http-com-awk.me)
+
+[Capítulo 9 — Cruzamento de inventário e tráfego com awk](formacao-shell/09-inventario-com-awk.me)
