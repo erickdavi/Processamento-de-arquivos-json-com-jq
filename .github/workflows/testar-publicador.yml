@@ -1,0 +1,17 @@
+name: Testar publicador de filas
+on:
+  pull_request:
+    paths:
+      - 'formacao-shell/lab/publicar-filas.sh'
+      - 'formacao-shell/lab/publicar-filas.bats'
+      - '.github/workflows/testar-publicador.yml'
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y bats shellcheck
+      - run: shellcheck formacao-shell/lab/publicar-filas.sh
+      - run: bats formacao-shell/lab/publicar-filas.bats

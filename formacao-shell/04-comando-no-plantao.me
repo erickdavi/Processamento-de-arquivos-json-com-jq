@@ -1,0 +1,83 @@
+# Capítulo 4 · O comando funciona no terminal e falha no plantão
+
+O operador consegue rodar o coletor pelo terminal. Quando outra sessão tenta chamar o mesmo programa pelo nome, recebe “comando não encontrado”. Há três perguntas diferentes aqui. De onde a sessão procura o arquivo? Ela consegue executá-lo? Depois que o processo começa, como o chamador sabe que ele terminou?
+
+## Prepare um ambiente que você controla
+
+Execute os blocos na mesma sessão Bash em Linux ou WSL. O laboratório cria uma pasta temporária e faz as mudanças de diretório e de PATH em subshells, delimitados por parênteses. A saída final de cada bloco volta ao terminal original.
+
+```bash
+pasta=$(mktemp -d)
+mkdir "$pasta/bin"
+printf '%s\n' '#!/bin/sh' 'printf "%s\n" "coleta pronta"' > "$pasta/bin/coletor-lab"
+chmod 600 "$pasta/bin/coletor-lab"
+```
+
+O primeiro algarismo de 600 dá leitura (4) e escrita (2) ao dono. A execução (1) está desligada. Os outros dois algarismos representam grupo e demais usuários. Um caminho relativo como `./bin/coletor-lab` parte do diretório de trabalho do processo. Em um diretório, o bit de execução permite atravessá-lo para alcançar um nome conhecido.
+
+## Experiência 1 · O programa existe, mas pode ser iniciado?
+
+```bash
+(
+    cd "$pasta" || exit 1
+    ./bin/coletor-lab
+    printf 'execução direta = %d\n' "$?"
+    sh ./bin/coletor-lab
+)
+```
+
+Na execução direta, o Bash deve emitir um diagnóstico e devolver 126. No segundo comando, quem inicia é o interpretador sh. Ele abre o arquivo para leitura e imprime “coleta pronta”. Para permitir a execução direta pelo dono, rode:
+
+```bash
+chmod u+x "$pasta/bin/coletor-lab"
+"$pasta/bin/coletor-lab"
+```
+
+A primeira linha do arquivo indica ao sistema qual interpretador deve executá-lo. Essa experiência pressupõe um sistema de arquivos que permita execução. Se mesmo após o chmod aparecer “permissão negada”, confira se a pasta temporária está em uma montagem com a opção noexec.
+
+## Experiência 2 · Como o shell escolhe o executável?
+
+```bash
+(
+    PATH=/usr/bin:/bin
+    coletor-lab
+    printf 'busca inicial = %d\n' "$?"
+    PATH="$pasta/bin:$PATH"
+    command -v coletor-lab
+    coletor-lab
+)
+```
+
+O primeiro comando pelo nome deve terminar com 127. Depois de acrescentar a pasta do laboratório no início da lista de busca, command -v mostra o caminho e o comando imprime “coleta pronta”. O shell procura um comando externo pelo PATH quando o nome não contém barra. Um caminho como ./bin/coletor-lab já especifica onde procurar. Compare o diretório de trabalho e o PATH de duas sessões quando apenas uma delas encontra a ferramenta.
+
+## Experiência 3 · O processo terminou com sucesso?
+
+```bash
+(
+    etapa=preparo
+    ( etapa=coleta; exit 7 ) &
+    trabalhador=$!
+    if wait "$trabalhador"; then
+        printf 'finalizado\n'
+    else
+        resultado=$?
+        printf 'trabalhador=%d etapa_do_pai=%s\n' "$resultado" "$etapa"
+    fi
+)
+```
+
+O operador & inicia o trabalho em segundo plano. O Bash disponibiliza em $! o PID do último trabalho iniciado dessa forma. Guardamos o PID antes de lançar outro. O comando wait espera esse filho e entrega seu status ao pai. O resultado é “trabalhador=7 etapa_do_pai=preparo”. A atribuição feita pelo filho alterou a cópia da variável naquele processo. O status de wait permite ao pai decidir se publica um relatório. O printf final tem status próprio, por isso o exemplo guarda a falha logo na entrada do else.
+
+## Exercício e solução comentada
+
+Um colega propõe acrescentar o diretório bin ao PATH e usar chmod para corrigir qualquer falha. Reproduza separadamente estes três cenários e escolha uma ação que corresponda à evidência.
+
+| Evidência | Diagnóstico e ação |
+|---|---|
+| A execução pelo caminho imprime o resultado, mas pelo nome devolve 127 | A busca falhou. Confira command -v e configure explicitamente o diretório de ferramentas do serviço. |
+| A chamada direta retorna 126 antes de imprimir qualquer dado e sh consegue ler o arquivo | No cenário do laboratório, o bit de execução está ausente. Confira as permissões e dê execução ao dono se esse for o modo de uso previsto. |
+| wait devolve 7 | O filho iniciou e comunicou uma falha. Procure seu diagnóstico e preserve o status antes de executar o próximo comando. |
+
+**Conclusão.** A mensagem do operador já permite orientar a investigação. Primeiro descubra o caminho que o processo realmente usa. Em seguida confira como o arquivo foi chamado. Se a execução começou, use o status do processo que realizou o trabalho. No próximo laboratório vamos aplicar esses contratos à interface de uma ferramenta de linha de comando.
+
+[Continuar no capítulo 5](05-cli-do-relatorio.me)

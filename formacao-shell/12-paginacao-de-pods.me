@@ -1,0 +1,79 @@
+# Capítulo 12 · Quantos pods ficaram pendentes?
+
+Durante um plantão, a equipe de uma loja consulta o inventário e encontra um pod em `Pending`. O painel mostra dois. Antes de investigar o agendador, vale conferir a coleta. A primeira resposta da API pode ser apenas uma página. Neste laboratório você vai reproduzir a divergência, percorrer todas as páginas e guardar uma captura para analisar depois, inclusive com o serviço desligado.
+
+## Leia a primeira resposta
+
+Abra um Bash 4 ou superior em `formacao-shell/`. Você vai precisar de Python 3, curl e jq. O [servidor do laboratório](lab/api-pods.py) escuta apenas na interface local, escolhe uma porta livre e reproduz duas respostas reduzidas da API de pods. Execute os blocos na mesma sessão.
+
+```bash
+dados=$(mktemp -d)
+python3 lab/api-pods.py "$dados/porta" 2>"$dados/http.log" &
+servidor=$!
+for ((i=0; i<100; i++)); do
+    [[ -s "$dados/porta" ]] && break
+    sleep 0.05
+done
+origem="http://127.0.0.1:$(cat "$dados/porta")"
+base="$origem/api/v1/pods"
+curl -fsS "$base?limit=2" > "$dados/primeira.json"
+jq '{nomes:[.items[].metadata.name], proxima:.metadata.continue}' "$dados/primeira.json"
+```
+
+Você verá `api-1`, `fila-1` e o cursor `lote+2=`. O campo `items` descreve esta página. O cursor indica como solicitar a próxima. Trate-o como um valor opaco. Um sinal de mais pode virar espaço se você concatenar o cursor diretamente à URL.
+
+## Capture a primeira página com o cliente kubectl
+
+Antes de desligar o servidor do laboratório, faça a mesma consulta com kubectl instalado. O kubeconfig vazio e o endereço de loopback mantêm o ensaio independente das credenciais e do contexto de um cluster. A opção `--raw` envia o caminho indicado diretamente à API local. Quem usa esse modo também assume a paginação.
+
+```bash
+kubectl --kubeconfig=/dev/null --server="$origem" get --raw '/api/v1/pods?limit=2' > "$dados/pagina-kubectl.json"
+cmp "$dados/primeira.json" "$dados/pagina-kubectl.json"
+jq -r '.metadata.continue' "$dados/pagina-kubectl.json"
+```
+
+A comparação termina com sucesso e o cursor é `lote+2=`. O arquivo pode acompanhar o chamado para análise posterior com jq. Execute o próximo bloco antes de encerrar a sessão para coletar também a segunda página.
+
+## Percorra as páginas
+
+Leia o [coletor Bash](lab/paginar-pods.sh). Cada volta do laço envia o mesmo limite e usa `--data-urlencode` para transportar o cursor. O jq verifica o formato e extrai um objeto por linha. Um cursor vazio encerra a coleta, inclusive se a última página estiver cheia. O coletor interrompe a execução se receber o mesmo cursor duas vezes. Ele guarda as linhas em um diretório temporário e só escreve na saída padrão quando percorreu a coleção inteira.
+
+```bash
+bash lab/paginar-pods.sh "$base" > "$dados/pods.jsonl"
+wc -l < "$dados/pods.jsonl"
+curl -sS -o /dev/null -w '%{http_code}\n' "$base?continue=expirado"
+kill "$servidor"
+wait "$servidor" || :
+```
+
+A contagem é 3. O pedido com cursor desconhecido recebe HTTP 410. Num inventário que exige uma captura consistente, descarte a coleta incompleta e reinicie pela primeira página quando o cursor expirar. Para substituir um relatório anterior, redirecione para um arquivo temporário e mova-o para o destino somente após o sucesso. O próprio shell trunca o arquivo indicado por `>` antes de executar o coletor.
+
+## Exercício de plantão
+
+Com o servidor já desligado, identifique os pods pendentes e seus namespaces. Depois compare o resultado com a primeira resposta. Que evidência explica a diferença? A fase sozinha permite concluir que faltou CPU?
+
+### Solução comentada
+
+```bash
+jq -r 'select(.status.phase == "Pending") | [.metadata.namespace,.metadata.name] | @tsv' "$dados/pods.jsonl"
+jq '[.items[] | select(.status.phase == "Pending")] | length' "$dados/primeira.json"
+```
+
+A captura completa traz `loja/fila-1` e `loja/api-2`, nessa ordem, com namespace e nome separados por tabulação. A primeira página conta apenas 1. A presença de um cursor e a segunda resposta explicam a divergência. A fase indica quais pods investigar. Para atribuir a causa à CPU seria preciso examinar outras evidências, como condições de agendamento e eventos.
+
+Uma captura de `kubectl get pods -A -o json` costuma chegar como **um objeto com um array** em `.items`. Para praticar a mesma consulta offline, reconstitua esse formato com os dados do laboratório. O nome do arquivo identifica a captura e permite repetir a análise sem kubeconfig.
+
+```bash
+jq -s '{apiVersion:"v1", kind:"List", items:.}' "$dados/pods.jsonl" > "$dados/captura.json"
+jq -r '.items[] | select(.status.phase == "Pending") | .metadata.name' "$dados/captura.json"
+```
+
+A saída contém `fila-1` e `api-2`. A leitura de um JSON salvo funciona sem o binário kubectl. O laboratório usa dados sintéticos e não mede o comportamento de um servidor Kubernetes completo.
+
+## Conclusão
+
+Agora você pode distinguir uma lista vazia, uma página incompleta e um inventário completo. A captura preserva os objetos consultados, enquanto o log HTTP permite conferir a sequência dos pedidos. Juntos, eles ajudam a reproduzir o diagnóstico mesmo depois que os pods mudarem de estado.
+
+[Capítulo anterior](11-eventos-jsonl.me) · [Índice da formação](../Readme.md) · [Checklist](PROGRESSO.md)
+
+[Continuar no capítulo 13](13-coletas-em-paralelo.me)

@@ -1,0 +1,74 @@
+# Capítulo 2 · Qual arquivo o script recebeu?
+
+O relatório da madrugada agora distingue um arquivo ausente de um log sem erros. Na semana seguinte, alguém guarda o log com o nome `turno noite.log`. O arquivo está lá. Mesmo assim, o script responde com a mensagem de uso. Por que ele acha que o operador passou argumentos demais?
+
+## Observe antes de corrigir
+
+Comece na pasta `formacao-shell/`, em Bash. Os exemplos abaixo usam a mesma sessão de terminal. Crie uma pasta temporária para a experiência e copie o log conhecido do primeiro capítulo.
+
+```bash
+pasta=$(mktemp -d)
+arquivo="$pasta/turno noite.log"
+cp lab/incidente.log "$arquivo"
+bash lab/solucao.sh $arquivo
+echo "$?"
+```
+
+Na última chamada do script, o Bash expande a variável sem aspas. Com a configuração padrão, o espaço divide o valor em duas palavras. O script recebe dois argumentos, imprime a ajuda e termina com código 2. Ele nem chegou a abrir o log. As aspas usadas na atribuição de `arquivo` permitiram construir o valor. Para preservar esse valor como um único argumento, precisamos de aspas também no ponto em que ele é usado.
+
+Enxergue a diferença com a sonda do laboratório. Cada linha entre sinais de menor e maior representa um argumento recebido.
+
+```bash
+bash lab/argumentos.sh $arquivo
+bash lab/argumentos.sh "$arquivo"
+bash lab/solucao.sh "$arquivo"
+```
+
+Na primeira chamada, a sonda mostra dois argumentos. Na segunda, mostra um argumento contendo o caminho inteiro. Na terceira, o relatório volta a imprimir 3.
+
+## Quem escolhe os arquivos?
+
+O operador pode querer enviar dois logs de uma vez. Acrescente o segundo arquivo e observe as duas chamadas.
+
+```bash
+cp lab/normal.log "$pasta/turno dia.log"
+bash lab/argumentos.sh "$pasta"/*.log
+bash lab/argumentos.sh "$pasta/*.log"
+```
+
+Na primeira linha que chama a sonda, a parte variável do caminho está protegida e o asterisco está livre para o Bash expandir. A sonda recebe dois caminhos completos, mesmo contendo espaços. Na segunda, as aspas abrangem também o asterisco. A sonda recebe um argumento que termina literalmente em `/*.log`. Essa decisão acontece antes de o script começar. Em Bash com configuração padrão, se um padrão livre não encontrar correspondência, ele também chega literal ao programa. Isso importa quando o diretório está vazio.
+
+## Encaminhe os argumentos sem perder os limites
+
+O cabeçalho da sonda usa `"$#"` para contar os argumentos. O laço `for argumento in "$@"` recebe cada argumento original separadamente. Compare com `"$*"`, que junta os argumentos em uma string, separados pelo primeiro caractere de IFS (um espaço na configuração habitual).
+
+```bash
+(
+    set -- 'turno dia.log' '' 'turno noite.log'
+    bash lab/argumentos.sh "$@"
+    bash lab/argumentos.sh "$*"
+)
+```
+
+Os parênteses criam um subshell para a experiência. A primeira chamada deve mostrar três argumentos, com `<>` na segunda posição. A segunda deve mostrar um argumento. Um argumento vazio ocupa uma posição. Isso faz diferença em scripts que recebem filtros opcionais ou repassam parâmetros a outro programa.
+
+## Desafio · Um relatório para cada turno
+
+Escreva um laço que percorra os logs da pasta temporária, imprima o nome de cada arquivo e chame o relatório do capítulo 1 uma vez por arquivo. Antes de rodar, anote qual turno deve ter 3 erros e qual deve ter 0.
+
+### Solução comentada
+
+```bash
+for log in "$pasta"/*.log; do
+    printf '%s\n' "${log##*/}"
+    bash lab/solucao.sh "$log"
+done
+```
+
+O padrão gera os caminhos. A cada volta, `log` recebe um deles. A expansão `${log##*/}` remove o maior prefixo que termina em barra para mostrar o nome curto. O relatório recebe o caminho completo. A saída deve associar o turno do dia a 0 e o da noite a 3. O laço pressupõe a pasta com os dois arquivos criados no laboratório.
+
+## Conclusão
+
+Quando o relatório exibiu a ajuda, contar os argumentos revelou a falha antes de investigar permissões ou conteúdo. Use a sonda de novo com um caminho com espaços, um padrão de arquivos e um argumento vazio. Se conseguir prever a quantidade e o valor de cada argumento nas três situações, você já consegue diagnosticar uma classe inteira de falhas de automação.
+
+[Continuar no capítulo 3](03-listas-de-arquivos.me)

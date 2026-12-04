@@ -1,24 +1,24 @@
-# Sintaxe básica do JQ
+# Sintaxe básica do jq
 
-A sintaxe básica do JQ segue o formato geral:
+A estrutura é `jq [opções] 'filtro' arquivo.json`. Sem arquivo, jq lê da entrada padrão. Em Bash, envolva o filtro em aspas simples para que o shell não interprete os caracteres do jq.
 
-jq [opções] filtro [arquivo]
+| Filtro | O que faz |
+| --- | --- |
+| `.` | devolve o documento atual |
+| `.pessoas` | lê o campo `pessoas` de um objeto |
+| `.pessoas[]` | produz cada item da lista |
+| `.pessoas[].nome` | produz o nome de cada pessoa |
+| `[.pessoas[].nome]` | reúne os nomes numa lista |
+| `.pessoas | length` | conta os elementos da lista |
 
-- **jq**: é o comando para invocar o JQ.
-- **opções**: são as opções de linha de comando que podem ser usadas com o JQ. Alguns exemplos comuns incluem `-c` (para produzir uma saída compacta) e `-r` (para produzir uma saída em formato raw).
-- **filtro**: é a expressão de filtragem que será aplicada aos dados JSON.
-- **arquivo**: é o arquivo JSON de entrada que será processado. Se não for especificado, o JQ usará a entrada padrão (stdin).
+Experimente a partir da raiz:
 
-Algumas expressões de filtro comuns do JQ incluem:
+```bash
+jq '.pessoas[].nome' '06 - Exercícios/dados.json'
+jq '[.pessoas[].nome]' '06 - Exercícios/dados.json'
+jq -r '.pessoas[].nome' '06 - Exercícios/dados.json'
+```
 
-- `.`: seleciona o objeto JSON inteiro.
-- `.chave`: seleciona o valor da chave específica.
-- `.[]`: seleciona todos os elementos de um array JSON.
-- `.[] | seleção`: aplica uma seleção a cada elemento de um array JSON.
-- `. | seleção`: aplica uma seleção ao objeto JSON inteiro.
+Os três comandos têm saídas distintas: valores JSON separados, uma lista JSON e linhas de texto. `|` passa **cada resultado** do filtro à esquerda para o filtro da direita. Já `[ ... ]` reúne os resultados numa lista.
 
-Por exemplo, para extrair o valor da chave "nome" de um objeto JSON, use a seguinte expressão de filtro:
-
-jq '.nome' arquivo.json
-
-Isso retornará o valor da chave "nome" do arquivo JSON especificado. Combinando diferentes expressões de filtro, é possível realizar uma variedade de manipulações e transformações em dados JSON usando o JQ.
+Em PowerShell, a regra de aspas varia conforme a versão e o terminal. Caso o filtro com aspas internas falhe, use `jq -f filtro.jq arquivo.json` e escreva a expressão no arquivo `filtro.jq`.

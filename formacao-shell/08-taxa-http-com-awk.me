@@ -1,0 +1,50 @@
+# Capítulo 8 · Qual serviço tem a maior taxa de erros HTTP?
+
+Durante o plantão, duas respostas 5xx vieram da API. Para dimensionar o problema, precisamos saber quantas requisições ela recebeu no mesmo intervalo. O laboratório usa um [log sintético](lab/requisicoes.tsv) com uma requisição por linha. Cada registro tem o nome do serviço e o código HTTP, separados por uma tabulação. Comece na pasta `formacao-shell/` em Linux ou WSL.
+
+## Leia um registro antes de agregar
+
+```bash
+awk -F '\t' 'NR == 1 {print NF, $1, $2}' lab/requisicoes.tsv
+awk -F '\t' '$2 >= 500 {print NR, $1, $2}' lab/requisicoes.tsv
+```
+
+A primeira consulta imprime `2 api 200`. NR é o número do registro, NF é a quantidade de campos e $1 é o primeiro campo. A expressão antes das chaves decide quando executar a ação. Na segunda consulta aparecem os registros 3 e 5. Em ambos, o serviço é api. Se você filtrar os erros antes de contar o tráfego total, perderá as respostas bem-sucedidas que precisam entrar no denominador.
+
+## Laboratório · Calcule a taxa por serviço
+
+Conte à mão as requisições de cada serviço e só então execute o [programa do relatório](lab/taxa-http.awk).
+
+```bash
+set -o pipefail
+LC_ALL=C awk -f lab/taxa-http.awk lab/requisicoes.tsv | LC_ALL=C sort
+```
+
+As colunas são serviço, requisições, erros 5xx e percentual. A API recebeu quatro requisições, duas com erro, e aparece com 50.0%. O serviço web recebeu três, incluindo um 404, e aparece com 0.0%. O numerador deste relatório inclui apenas os códigos de 500 a 599. Para calcular a taxa geral use 2/7. Fazer a média dos dois percentuais daria peso igual a serviços com volumes diferentes.
+
+O bloco BEGIN configura o separador antes da leitura. A cada registro válido, o contador total usa o nome do serviço como chave. O contador de erros só cresce se o status for pelo menos 500. O bloco END percorre os serviços observados e escreve uma linha por chave. A ordem de percurso de um array associativo pode variar, por isso a apresentação final usa sort. A localidade C deixa o separador decimal e a ordenação reproduzíveis.
+
+## Exercício · Entrada vazia e linha danificada
+
+O que o plantão receberia se o arquivo acabasse vazio? E se, depois de sete registros válidos, o último viesse com o status escrito como “timeout”? Preveja a saída e execute os testes na mesma sessão.
+
+```bash
+LC_ALL=C awk -f lab/taxa-http.awk /dev/null
+echo "$?"
+pasta=$(mktemp -d)
+cp lab/requisicoes.tsv "$pasta/parcial.tsv"
+printf 'api\ttimeout\n' >> "$pasta/parcial.tsv"
+LC_ALL=C awk -f lab/taxa-http.awk "$pasta/parcial.tsv" > "$pasta/resumo"
+echo "$?"
+wc -c < "$pasta/resumo"
+```
+
+### Solução comentada
+
+A entrada vazia produz zero linhas e status 0. Nenhum serviço foi observado. No arquivo danificado o programa indica a linha 8 em stderr, devolve 2 e deixa o resumo com zero bytes. O teste de formato exige dois campos e um status de três dígitos entre 100 e 599. Como awk ainda executa END após o exit de uma regra, a variável invalido impede que sejam publicados os totais acumulados antes da falha.
+
+## Conclusão
+
+O relatório associa cada percentual a uma população observada. Um serviço com três respostas válidas e zero erros tem uma linha própria. Um serviço sem tráfego não aparece. Para descobrir se ele deveria aparecer, é preciso outra fonte de informação. No próximo laboratório vamos cruzar os registros com um inventário de serviços.
+
+[Continuar no capítulo 9](09-inventario-com-awk.me)

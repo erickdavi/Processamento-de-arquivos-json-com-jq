@@ -1,0 +1,73 @@
+# Capítulo 15 · O relatório das seis funciona fora do terminal?
+
+Na sua sessão o relatório funciona. Na manhã seguinte o arquivo continua com os números de ontem. Para investigar, precisamos reproduzir a chamada do agendador, incluindo o diretório inicial, as variáveis disponíveis e o destino das mensagens. Vamos reutilizar o [publicador do capítulo 14](lab/publicar-filas.sh).
+
+## Escreva a chamada como o agendador a verá
+
+Um caminho relativo é resolvido a partir do diretório atual do processo. Um alias criado no terminal e uma variável exportada na sua sessão também podem faltar no serviço. Passe caminhos absolutos para programa, entrada e destino. Defina o PATH necessário aos comandos internos do script e capture os diagnósticos em um arquivo acessível ao usuário da tarefa.
+
+Esta entrada de crontab de usuário ilustra uma instalação em `/srv/plantao`. Os cinco campos correspondem a minuto, hora, dia do mês, mês e dia da semana. O asterisco permite todos os valores do campo. Assim, a tarefa está prevista para as 06h00 de cada dia no fuso usado pelo agendador. Confirme o fuso do serviço antes de escolher a janela.
+
+```cron
+SHELL=/bin/sh
+PATH=/usr/bin:/bin
+0 6 * * * /bin/bash /srv/plantao/publicar-filas.sh /srv/plantao/turno /srv/plantao >> /srv/plantao/execucoes.log 2>&1
+```
+
+O shell abre o log antes de iniciar o Bash. A conta da tarefa precisa conseguir ler a entrada e criar arquivos no destino. O operador `>>` acrescenta ao log. Em seguida `2>&1` encaminha stderr ao mesmo descritor de saída. O publicador escreve o relatório em arquivo próprio e pode terminar com sucesso sem acrescentar texto ao log.
+
+## Laboratório guiado
+
+Em Bash, dentro de `formacao-shell/`, prepare uma instalação temporária. O ensaio executa a tarefa imediatamente, em um ambiente mínimo, sem instalar entradas de cron.
+
+```bash
+instalacao=$(mktemp -d)
+cp lab/publicar-filas.sh "$instalacao/"
+printf '%s\n' aberta fechada > "$instalacao/turno"
+rodar_tarefa() (
+    cd / || exit 1
+    env -i PATH=/usr/bin:/bin LC_ALL=C /bin/bash \
+        "$instalacao/publicar-filas.sh" "$instalacao/turno" "$instalacao" \
+        >> "$instalacao/execucoes.log" 2>&1
+)
+rodar_tarefa
+cat "$instalacao/filas.txt"
+```
+
+O subshell inicia a chamada em `/` e preserva o diretório de trabalho do aluno. O shell externo expande os três caminhos antes de chamar `env -i`. O processo iniciado recebe apenas as variáveis fornecidas ao env, e o Bash pode criar as suas próprias. O relatório traz uma fila aberta e uma fechada.
+
+## Exercício · Reproduza uma falha silenciosa no painel
+
+O painel encontra um arquivo válido mesmo depois de uma execução com erro. Como distinguir uma conclusão normal de um resultado antigo? Provoque um erro de entrada e observe três evidências independentes.
+
+### Solução comentada
+
+```bash
+cp "$instalacao/filas.txt" "$instalacao/antes"
+printf '%s\n' desconhecida > "$instalacao/turno"
+codigo=0
+rodar_tarefa || codigo=$?
+printf 'retorno=%s\n' "$codigo"
+cat "$instalacao/execucoes.log"
+cmp "$instalacao/antes" "$instalacao/filas.txt"
+```
+
+O retorno 2 identifica a falha desta invocação. O log contém o estado rejeitado. A comparação termina com sucesso porque o publicador preservou a versão anterior. Em uma investigação real, também confira quando o agendador disparou a tarefa. A existência do relatório, por si só, não informa a hora da última tentativa.
+
+## Confira os próximos horários de um timer
+
+Em uma máquina com systemd-analyze, você pode calcular duas ocorrências de uma expressão OnCalendar sem ativar um timer. Fixe uma data de referência e use UTC para tornar a resposta reproduzível.
+
+```bash
+LC_ALL=C TZ=UTC systemd-analyze calendar --base-time='2026-12-04 05:59:00 UTC' --iterations=2 '*-*-* 06:00:00 UTC'
+```
+
+As ocorrências calculadas são 4 e 5 de dezembro de 2026, ambas às 06h00 UTC. As linhas relativas ao instante atual variam. A sintaxe desse teste pertence aos timers do systemd. A entrada de crontab acima usa os cinco campos do cron.
+
+## Conclusão
+
+Agora você pode testar o comando de um agendamento antes de esperar pelo próximo horário. O ensaio verifica execução, redirecionamento e comportamento com ambiente mínimo. O disparo pelo daemon e o fuso configurado são verificações da instalação onde a tarefa será implantada.
+
+[Capítulo anterior](14-publicacao-com-lock.me) · [Índice](../Readme.md) · [Checklist](PROGRESSO.md)
+
+[Continuar no capítulo 16](16-depuracao-e-testes.me)

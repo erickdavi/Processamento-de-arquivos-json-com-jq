@@ -1,0 +1,64 @@
+# Capítulo 13 · Duas coletas ao mesmo tempo
+
+No fim do plantão, três serviços entregam arquivos JSON Lines. Para fechar o relatório você precisa contar os eventos de cada serviço, na ordem do inventário. Um dos arquivos pode ser grande e outro pode chegar truncado. Como aproveitar dois processos de leitura e ainda saber se o relatório ficou completo?
+
+## Quem responde pelo resultado?
+
+Ao escrever `comando &`, o Bash inicia uma tarefa em segundo plano. Guarde imediatamente o valor de `$!`, o PID dessa tarefa. O shell pode seguir para o próximo arquivo antes que a leitura termine. Para descobrir como ela terminou, use `wait "$pid"`. O retorno desse comando permite associar sucesso ou falha ao trabalho iniciado. Um simples `wait` sem argumentos perde essa informação individual.
+
+O [coletor de lotes](lab/contar-lotes.sh) abre no máximo dois arquivos por rodada. Cada leitor grava em um arquivo temporário numerado. O processo principal espera pelos dois antes de iniciar a rodada seguinte. Isso facilita acompanhar quais processos pertencem ao lote. O preço é que uma vaga pode ficar ociosa enquanto o leitor mais lento termina. Ao final, o coletor imprime as contagens na ordem dos argumentos. Assim, variar a velocidade dos leitores não altera a ordem do relatório.
+
+## Laboratório guiado
+
+Em Bash, dentro de `formacao-shell/`, execute os blocos na mesma sessão. Você precisa de jq e dos utilitários usuais de shell em Linux ou WSL. Vamos montar três entradas, incluindo um serviço cujo arquivo está vazio.
+
+```bash
+dados=$(mktemp -d)
+printf '%s\n' '{"id":1}' '{"id":2}' > "$dados/api loja"
+: > "$dados/fila"
+printf '%s\n' '{"id":3}' > "$dados/estoque"
+bash lab/contar-lotes.sh "$dados/api loja" "$dados/fila" "$dados/estoque" > "$dados/contagens"
+cat "$dados/contagens"
+```
+
+Você deve ler 2, 0 e 1, cada valor em uma linha. O jq começa com acumulador zero e soma uma unidade por valor JSON lido. O zero da fila significa que a leitura terminou com sucesso e o arquivo estava vazio.
+
+Agora simule uma falha de coleta. O segundo arquivo começa com um evento completo e termina no meio do seguinte.
+
+```bash
+printf '%s\n' '{"id":7}' '{"id":' > "$dados/quebrado"
+codigo=0
+bash lab/contar-lotes.sh "$dados/estoque" "$dados/quebrado" > "$dados/parcial" 2>"$dados/erro" || codigo=$?
+printf 'status=%s bytes=%s\n' "$codigo" "$(wc -c < "$dados/parcial")"
+cat "$dados/erro"
+```
+
+O status é diferente de zero e o tamanho da saída é zero. Apesar de o primeiro leitor ter terminado, o pai reteve aquela contagem até conferir a rodada inteira. O erro do parser e o status do lote ficam em stderr. Isso protege a saída contra falha de leitura. Para substituir um relatório existente em disco, redirecione para um arquivo novo no mesmo diretório e renomeie-o após o sucesso.
+
+## Exercício · Cancele uma leitura bloqueada
+
+Imagine que o produtor abriu o canal, mas parou de enviar eventos. Como verificar que o coletor encerra o leitor e devolve o controle ao plantão? Use uma FIFO para reproduzir a espera sem depender da velocidade de leitura de um arquivo grande.
+
+### Solução comentada
+
+```bash
+mkfifo "$dados/canal"
+bash lab/contar-lotes.sh "$dados/canal" > "$dados/cancelado" &
+coletor=$!
+exec 3>"$dados/canal"
+kill -TERM "$coletor"
+codigo=0
+wait "$coletor" || codigo=$?
+exec 3>&-
+printf 'status=%s bytes=%s\n' "$codigo" "$(wc -c < "$dados/cancelado")"
+```
+
+Abrir o descritor 3 para escrita espera até existir um leitor. Mantê-lo aberto deixa o jq aguardando dados. O sinal TERM chega ao pai. O tratador registra o pedido de interrupção, e a rotina de saída envia TERM aos PIDs ainda registrados, espera por eles e remove os temporários. O resultado previsto é status 143 e saída vazia. Aqui cada tarefa é um único processo de leitura. Um trabalhador que inicia netos exigiria outra estratégia para encerrar toda a árvore.
+
+## Conclusão
+
+O relatório agora tem três resultados distinguíveis. Um serviço sem eventos produz uma linha com zero. Um arquivo inválido produz diagnóstico e falha. Um cancelamento durante a coleta termina com status próprio. Quem agenda esse script pode usar o status para decidir se deve publicar as contagens.
+
+[Capítulo anterior](12-paginacao-de-pods.me) · [Índice](../Readme.md) · [Checklist](PROGRESSO.md)
+
+[Continuar no capítulo 14](14-publicacao-com-lock.me)
