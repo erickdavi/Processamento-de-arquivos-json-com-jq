@@ -1,0 +1,57 @@
+# Capítulo 10 · Conferindo um relatório de compras com jq
+
+O fechamento do turno chegou em JSON. Cada item da lista representa uma compra. A equipe precisa saber a quantidade de transações, o total por cidade e a maior compra individual. Uma mesma pessoa pode comprar duas vezes. Se eliminarmos nomes repetidos antes da contagem, o caixa não vai fechar.
+
+## Percurso pelo material do repositório
+
+Quem começa agora pode seguir a [introdução ao jq](../01%20-%20Introdu%C3%A7%C3%A3o%20ao%20JQ/Readme.md) e praticar [extração e transformação](../02%20-%20Extraindo%20informa%C3%A7%C3%B5es%20de%20arquivos%20JSON%20com%20o%20JQ/Readme.md). A sequência apresenta select, map, ordenação, agrupamento e reduce. Para praticar antes da avaliação, use os [exercícios com gabarito](../06%20-%20Exerc%C3%ADcios/README.md). Os exemplos dessas aulas partem da raiz do repositório. Ao voltar a este capítulo, entre em formacao-shell/.
+
+## Laboratório guiado
+
+Leia os requisitos do [projeto de compras](../07%20-%20Projeto%20final/README.md). Rode os comandos na mesma sessão Bash, dentro de formacao-shell/. Comece pelo conjunto conhecido.
+
+```bash
+filtro='../07 - Projeto final/solucao/relatorio.jq'
+original='../06 - Exercícios/clientes.json'
+pasta=$(mktemp -d)
+jq -f "$filtro" "$original" > "$pasta/original.json"
+jq '{quantidade, total, maior_compra}' "$pasta/original.json"
+```
+
+O resultado traz nove compras, total 975 e Rodrigo como autor da maior compra, de valor 200. A opção -f faz o jq ler a expressão do arquivo. O shell pode usar o mesmo programa com outro lote trocando apenas o caminho de entrada.
+
+## Avaliação prática · Qual cidade liderou o turno?
+
+Abra o [novo lote](lab/compras-turno.json). Antes de executar o filtro, anote a cidade da maior compra e a cidade com maior soma. Calcule o total do turno uma vez pela lista de compras e outra pelos subtotais. Confira a previsão:
+
+```bash
+jq -f "$filtro" lab/compras-turno.json > "$pasta/turno.json"
+jq . "$pasta/turno.json"
+jq -e '.quantidade == 3 and .total == 160
+  and .maior_compra == {"nome":"Bia","valor":75}
+  and .por_cidade == [
+    {"cidade":"Recife","quantidade":2,"total":85},
+    {"cidade":"Natal","quantidade":1,"total":75}
+  ]' "$pasta/turno.json"
+```
+
+### Solução comentada
+
+Bia fez a maior compra, mas Recife liderou o turno porque as duas compras de Ana somam 85. A expressão max_by examina cada compra individual. Já group_by forma um grupo por cidade. Só depois de somar cada grupo faz sentido ordenar as cidades. O último comando compara o resultado com valores calculados à mão. Deve imprimir true e terminar com status 0.
+
+## Desafio de transferência
+
+O operador precisa refazer o fechamento considerando apenas compras de valor maior ou igual a 50. Use um parâmetro numérico e mantenha o filtro de relatório existente. Quais campos devem mudar?
+
+```bash
+set -o pipefail
+jq --argjson minimo 50 'map(select(.valor >= $minimo))' lab/compras-turno.json |
+    jq -f "$filtro" |
+    jq '{quantidade, total, primeira_cidade: .por_cidade[0].cidade}'
+```
+
+Restam duas compras e o total passa a 130. Natal assume a primeira posição porque a compra de 30 em Recife saiu do conjunto. O filtro original pressupõe uma lista não vazia. Para aceitar limites que eliminem todas as compras, o consumidor precisa primeiro definir como representar total e maior compra no conjunto vazio.
+
+## Conclusão
+
+A validação usa duas entradas em que a relação entre maior compra e maior cidade muda. Isso permite detectar tanto uma contagem indevida por pessoa quanto uma classificação indevida por transação. No próximo capítulo, o mesmo cuidado com o formato de entrada será aplicado a eventos JSON Lines.
