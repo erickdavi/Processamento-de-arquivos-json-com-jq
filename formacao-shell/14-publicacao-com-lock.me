@@ -1,0 +1,76 @@
+# Capítulo 14 · O relatório sobrevive a uma segunda execução?
+
+Às seis da manhã, o agendador inicia a contagem de chamados. Um operador dispara a mesma rotina porque o painel ainda mostra o resultado de ontem. Se ambos abrirem o relatório com `>`, um leitor pode encontrar um arquivo vazio durante a atualização. Neste laboratório vamos observar a disputa e interromper o processo que conseguiu o lock.
+
+## Três decisões de publicação
+
+O [publicador de filas](lab/publicar-filas.sh) lê um estado por linha e recalcula o resumo inteiro. Rodar duas vezes com a mesma entrada produz os mesmos bytes. Essa propriedade, a idempotência, permite repetir a operação quando o operador perde a confirmação de término.
+
+O descritor 9 mantém aberto um arquivo estável no diretório de destino. Cada escritor pede um lock exclusivo com `flock -n -E 75 9`. O primeiro prossegue. Quem encontrar o lock ocupado recebe 75 imediatamente. Todos os processos que publicam nesse destino precisam respeitar o acordo. Deixe o arquivo de lock no lugar entre execuções. Apagá-lo durante o uso permitiria que outro escritor criasse um arquivo diferente com o mesmo nome e obtivesse outro lock.
+
+O script prepara o novo conteúdo em um arquivo temporário no próprio diretório do relatório. Depois de validar toda a entrada, `mv -fT` troca o nome publicado em uma operação de renomeação no mesmo sistema de arquivos. Quem abre o relatório vê uma versão completa. Use um diretório privado do usuário que publica, em um sistema de arquivos local. O laboratório cobre interrupção de processos em Linux com Bash, GNU coreutils e flock do util-linux. Durabilidade após queda de energia exige cuidados adicionais.
+
+## Laboratório guiado
+
+Abra um Bash em `formacao-shell/`. Use a mesma sessão para todos os blocos. Os dados representam uma exportação com uma linha por chamado.
+
+```bash
+dados=$(mktemp -d)
+printf '%s\n' aberta fechada aberta > "$dados/turno"
+publicador=$PWD/lab/publicar-filas.sh
+bash "$publicador" "$dados/turno" "$dados"
+cat "$dados/filas.txt"
+cp "$dados/filas.txt" "$dados/referencia"
+bash "$publicador" "$dados/turno" "$dados"
+cmp "$dados/referencia" "$dados/filas.txt"
+```
+
+O relatório mostra `abertas=2` e `fechadas=1`. A comparação termina com status zero. O teste compara o conteúdo que o painel consome. A data de modificação pode mudar.
+
+Agora mantenha a primeira execução ocupada com uma FIFO. Abrir a ponta de escrita só termina quando o publicador abre a ponta de leitura. Nesse ponto ele já possui o lock. Isso torna a disputa reproduzível.
+
+```bash
+mkfifo "$dados/canal"
+bash "$publicador" "$dados/canal" "$dados" &
+titular=$!
+exec 4>"$dados/canal"
+codigo=0
+bash "$publicador" "$dados/turno" "$dados" || codigo=$?
+printf 'concorrente=%s\n' "$codigo"
+kill -TERM "$titular"
+codigo=0
+wait "$titular" || codigo=$?
+exec 4>&-
+printf 'interrompido=%s\n' "$codigo"
+cmp "$dados/referencia" "$dados/filas.txt"
+find "$dados" -name '.filas.*' -print
+```
+
+Você deve ver 75 e 143. A comparação passa e a busca por temporários fica vazia. O tratador de TERM encerra o script, o de EXIT remove o rascunho e o fechamento do descritor libera o lock. Se o processo receber SIGKILL, a limpeza por EXIT não ocorre. Um rascunho abandonado tem nome próprio e a próxima execução pode gerar outro.
+
+## Exercício · Recupere o turno
+
+Um arquivo termina com o estado desconhecido `reaberto`. Que evidência distingue a rejeição dessa entrada de uma disputa por lock? Demonstre que o painel mantém o último relatório válido e que uma entrada corrigida substitui esse relatório.
+
+### Solução comentada
+
+```bash
+printf '%s\n' fechada reaberto > "$dados/turno"
+codigo=0
+bash "$publicador" "$dados/turno" "$dados" || codigo=$?
+printf 'entrada=%s\n' "$codigo"
+cmp "$dados/referencia" "$dados/filas.txt"
+printf '%s\n' fechada fechada > "$dados/turno"
+bash "$publicador" "$dados/turno" "$dados"
+cat "$dados/filas.txt"
+```
+
+O estado inválido aparece em stderr junto com o retorno 2 observado pelo chamador. A comparação confirma que os dois registros abertos da versão anterior continuam publicados. A nova tentativa conclui com `abertas=0` e `fechadas=2`, evidência de que o lock foi liberado.
+
+## Conclusão
+
+Ao decidir se deve repetir a publicação, observe o status e o conteúdo que já está visível. Uma disputa permite nova tentativa posterior. Um estado desconhecido exige correção da origem. Em ambos os casos, o consumidor ainda pode abrir o último relatório completo.
+
+[Capítulo anterior](13-coletas-em-paralelo.me) · [Índice](../Readme.md) · [Checklist](PROGRESSO.md)
+
+[Continuar no capítulo 15](15-agendamento-e-ambiente.me)

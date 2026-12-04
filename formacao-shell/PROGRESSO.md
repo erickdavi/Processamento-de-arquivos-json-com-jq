@@ -16,6 +16,8 @@
 11. [11-eventos-jsonl.me](11-eventos-jsonl.me)
 12. [12-paginacao-de-pods.me](12-paginacao-de-pods.me)
 13. [13-coletas-em-paralelo.me](13-coletas-em-paralelo.me)
+14. [14-publicacao-com-lock.me](14-publicacao-com-lock.me)
+15. [15-agendamento-e-ambiente.me](15-agendamento-e-ambiente.me)
 
 ## Cobertura curricular
 
@@ -33,8 +35,8 @@ Marcar uma competência depois de revisar a explicação, o laboratório e o res
 - [x] 10. jq em escala e JSON Lines. Capítulo 11 compara lista, inputs e --stream, mede RSS e verifica entradas vazia e danificada.
 - [ ] 11. APIs, paginação e kubectl offline. Capítulo 12 publicado. HTTP local, cursor codificado, HTTP 410 e análise offline de captura sintética verificados. Falta executar o cliente kubectl em laboratório local.
 - [x] 12. Concorrência e cancelamento. Capítulo 13. Três entradas produziram 2, 0 e 1 na ordem original. JSON truncado retornou 5. TERM durante a leitura de FIFO retornou 143, sem leitor remanescente. Ambas as falhas produziram zero bytes em stdout.
-- [ ] 13. Sinais, locks e recuperação. Pendente.
-- [ ] 14. Agendamento e ambiente. Pendente.
+- [x] 13. Sinais, locks e recuperação. Capítulo 14. Repetição comparada byte a byte, disputa por lock (75), TERM (143), limpeza e recuperação após entrada inválida (2).
+- [x] 14. Agendamento e ambiente. Capítulo 15. Chamada executada em / com env -i, log e preservação do resultado conferidos. Duas ocorrências UTC calculadas por systemd-analyze. Entrada de crontab apresentada como exemplo, sem disparo por daemon.
 - [ ] 15. Depuração, ShellCheck, Bats e CI. Pendente.
 - [ ] 16. Portabilidade e desempenho. Pendente.
 

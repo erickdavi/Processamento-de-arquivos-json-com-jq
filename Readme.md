@@ -47,3 +47,7 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 12 — Inventário paginado de pods](formacao-shell/12-paginacao-de-pods.me)
 
 [Capítulo 13 — Duas coletas ao mesmo tempo](formacao-shell/13-coletas-em-paralelo.me)
+
+[Capítulo 14 — Publicação com lock](formacao-shell/14-publicacao-com-lock.me)
+
+[Capítulo 15 — Agendamento e ambiente](formacao-shell/15-agendamento-e-ambiente.me)
