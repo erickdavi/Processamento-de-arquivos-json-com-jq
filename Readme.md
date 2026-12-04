@@ -41,3 +41,5 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 9 — Cruzamento de inventário e tráfego com awk](formacao-shell/09-inventario-com-awk.me)
 
 [Capítulo 10 — Conferindo um relatório de compras com jq](formacao-shell/10-relatorio-de-compras.me)
+
+[Capítulo 11 — Eventos JSON Lines em escala](formacao-shell/11-eventos-jsonl.me)

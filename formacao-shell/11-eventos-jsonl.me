@@ -1,0 +1,70 @@
+# Capítulo 11 · Quantos erros houve em cem mil eventos?
+
+O coletor entrega um objeto JSON por linha. O plantão precisa de dois números: quantas requisições foram observadas e quantas receberam status 5xx. Guardar todos os eventos para somar dois contadores faz a memória crescer com o volume do log. Vamos comparar duas leituras do mesmo turno e verificar o comportamento diante de um último registro danificado.
+
+## Prepare os dados
+
+Em Bash, dentro de formacao-shell/, execute os blocos na mesma sessão. O gerador imprime um erro a cada dez eventos. Calcule a resposta esperada antes de executar o filtro.
+
+```bash
+pasta=$(mktemp -d)
+awk 'BEGIN {for(i=1;i<=100000;i++) printf "{\"status\":%d}\n", (i%10==0 ? 503 : 200)}' > "$pasta/turno.jsonl"
+jq -s '.' "$pasta/turno.jsonl" > "$pasta/turno.json"
+```
+
+O segundo comando monta uma lista para a experiência comparativa. Em JSON Lines a quebra de linha delimita um documento completo. Uma lista JSON pode ocupar várias linhas e ainda representar um único documento.
+
+## Compare os leitores
+
+```bash
+jq -c '{eventos:length, erros:(map(select(.status >= 500)) | length)}' "$pasta/turno.json" > "$pasta/lista.out"
+jq -Rnc -f lab/resumo-eventos.jq "$pasta/turno.jsonl" > "$pasta/linhas.out"
+cmp "$pasta/lista.out" "$pasta/linhas.out"
+cat "$pasta/linhas.out"
+```
+
+Ambos devem produzir 100000 eventos e 10000 erros. Abra o [filtro incremental](lab/resumo-eventos.jq). A opção -R entrega cada linha como texto; -n inicia o filtro uma única vez. inputs percorre as linhas, inclusive a primeira. fromjson interpreta cada uma isoladamente. Isso ajuda a localizar um registro quebrado mesmo quando ele vem depois de milhares de eventos válidos. reduce conserva somente os dois contadores, a linha corrente e seu objeto. A memória necessária ainda depende do tamanho do maior registro.
+
+Se a origem entregar uma única lista grande, o jq também oferece --stream. Experimente com a lista válida que acabamos de gerar:
+
+```bash
+jq -nc --stream 'reduce (inputs | select(length == 2 and (.[0]|length)==2 and .[0][1]=="status") | .[1]) as $s
+  ({eventos:0, erros:0}; .eventos += 1 | .erros += (if $s >= 500 then 1 else 0 end))' "$pasta/turno.json" > "$pasta/stream.out"
+cmp "$pasta/linhas.out" "$pasta/stream.out"
+```
+
+Aqui o parser produz caminhos e valores. O caminho [17,"status"] identifica o status do item de índice 17. Contar tais folhas equivale a contar objetos apenas para a estrutura conhecida deste gerador, com um status válido por objeto. Um objeto sem esse campo passaria despercebido neste filtro.
+
+## Exercício · Diferencie silêncio, sucesso e corrupção
+
+```bash
+jq -Rnc -f lab/resumo-eventos.jq /dev/null
+printf '%s\n' '{"status":200}' | jq -Rnc -f lab/resumo-eventos.jq
+printf '%s\n' '{"status":503}' '{"status":' | jq -Rnc -f lab/resumo-eventos.jq > "$pasta/parcial"
+echo "$?"
+wc -c < "$pasta/parcial"
+```
+
+A entrada vazia gera eventos=0 e erros=0. Uma resposta 200 gera eventos=1 e erros=0. O terceiro comando deve apontar a linha 2, retornar falha e deixar zero bytes em parcial. O acumulador só é emitido ao terminar a leitura. Para auditar uma falha operacional, guarde stderr e o status do processo.
+
+## Meça antes de escolher
+
+Em Linux ou WSL com Python 3, execute cada leitor em um processo separado e compare o pico de memória residente em KiB. A geração dos arquivos fica fora da medição.
+
+```bash
+for modo in lista linhas; do
+    python3 - "$modo" "$pasta" <<'PY'
+import resource, subprocess, sys
+from pathlib import Path
+modo, pasta = sys.argv[1], Path(sys.argv[2])
+args = (['jq', '{eventos:length, erros:(map(select(.status >= 500)) | length)}', str(pasta/'turno.json')]
+        if modo == 'lista' else ['jq','-Rn','-f','lab/resumo-eventos.jq',str(pasta/'turno.jsonl')])
+subprocess.run(args, stdout=subprocess.DEVNULL, check=True)
+print(modo, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss, 'KiB')
+PY
+done
+```
+
+### Conclusão
+
+A comparação de resultados vem antes da medição de recursos. A leitura incremental serve bem quando a saída depende de poucos contadores. Se o relatório precisar manter um grupo por usuário, o acumulador passa a crescer com o número de usuários distintos. O tamanho da entrada sozinho já não descreve o custo.

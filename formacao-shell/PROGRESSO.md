@@ -13,6 +13,7 @@
 8. [08-taxa-http-com-awk.me](08-taxa-http-com-awk.me)
 9. [09-inventario-com-awk.me](09-inventario-com-awk.me)
 10. [10-relatorio-de-compras.me](10-relatorio-de-compras.me)
+11. [11-eventos-jsonl.me](11-eventos-jsonl.me)
 
 ## Cobertura curricular
 
@@ -27,7 +28,7 @@ Marcar uma competência depois de revisar a explicação, o laboratório e o res
 - [x] 7. awk básico. Capítulo 8 com campos, regras, contadores e taxa por serviço. Validados entrada vazia e erro de formato.
 - [x] 8. awk avançado. Capítulo 9 com dois arquivos, funções, arrays associativos, custo em memória, cadastro vazio e chave duplicada.
 - [x] 9. jq e relatório de compras. Capítulo 10 integra as aulas existentes e valida dois lotes e um recorte por valor mínimo.
-- [ ] 10. jq em escala e JSON Lines. Pendente.
+- [x] 10. jq em escala e JSON Lines. Capítulo 11 compara lista, inputs e --stream, mede RSS e verifica entradas vazia e danificada.
 - [ ] 11. APIs, paginação e kubectl offline. Pendente.
 - [ ] 12. Concorrência e cancelamento. Pendente.
 - [ ] 13. Sinais, locks e recuperação. Pendente.
