@@ -1,11 +1,14 @@
 # Shell Script para automação de sistemas
-## Introdução e capítulo 1 • edição piloto
+
+## Introdução
 
 Às seis da manhã, um relatório informa que houve zero erros no serviço de pagamentos. Isso pode ser uma boa notícia. Mas, se o arquivo de log mudou de nome durante a madrugada, o que exatamente foi contado? Ao longo deste livro, vamos aprender a fazer esse tipo de pergunta antes de confiar em um script.
 
 Um shell é um programa que interpreta comandos. O terminal é a interface pela qual conversamos com ele. Neste livro usaremos o Bash. Quando escrevemos uma sequência de comandos em um arquivo e pedimos ao Bash que a execute, temos um script. Ele pode tanto economizar cinco minutos de trabalho repetitivo quanto repetir um erro milhares de vezes. Por isso, vamos aprender a observar o que os comandos recebem, o que devolvem e como avisam que falharam.
 
-A formação parte do terminal, passa pela programação em Bash e pelo processamento de texto com sed e awk, e chega ao tratamento de JSON com jq. Na parte operacional vamos trabalhar com APIs, concorrência, recuperação e testes. O projeto de fechamento será uma investigação de incidente. Este primeiro volume entrega a introdução e o capítulo piloto. Para estudar, abra o terminal na pasta formacao-shell do repositório, onde está a pasta lab. No Windows, use o terminal Linux do WSL. Os exemplos requerem Bash, grep e wc.
+A formação parte do terminal, passa pela programação em Bash e pelo processamento de texto com sed e awk, e chega ao tratamento de JSON com jq. Na parte operacional vamos trabalhar com APIs, concorrência, recuperação e testes. O percurso termina com uma investigação de incidente e uma avaliação prática de dez pontos. Consulte o [índice dos 18 capítulos](../Readme.md) para retomar a leitura e o [mapa dos 16 módulos](PROGRESSO.md) para localizar uma competência.
+
+Para fazer o primeiro laboratório, abra Bash na pasta `formacao-shell/`, onde está o diretório `lab/`. No Windows, use uma distribuição Linux no WSL. Comece com Bash, grep e wc. Nos capítulos seguintes, execute os blocos em ordem e mantenha a mesma sessão até terminar o laboratório. Alguns exercícios provocam erros de propósito. Observe o diagnóstico e o status antes de seguir.
 
 ## Capítulo 1 · O relatório da madrugada veio zerado
 
@@ -63,7 +66,7 @@ O sinal > grava a saída padrão em um arquivo. A forma 2> grava a saída de err
 
 ### Exercício · Corrija o contrato
 
-Escreva uma versão que atenda à tabela. Entre as entradas válidas deste piloto, cada linha segue o formato mostrado acima.
+Escreva uma versão que atenda à tabela. Entre as entradas válidas deste laboratório, cada linha segue o formato mostrado acima.
 
 | Entrada | Saída padrão | Saída de erro | Código |
 |---|---|---|---|

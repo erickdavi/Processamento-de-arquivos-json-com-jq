@@ -46,4 +46,12 @@ Marcar uma competência depois de revisar a explicação, o laboratório e o res
 ## Fechamento
 
 - [x] Projeto de diagnóstico de incidente e avaliação prática. Capítulo 18, rubrica de 10 pontos. Reproduzidos 2/7 erros, API 2/4, equipe pagamentos, ausência de tráfego da fila e de cadastro da web. Registro inválido na linha 8 retornou 2 e preservou o resumo.
-- [ ] Revisão editorial, navegação e execução completa dos laboratórios.
+- [x] Revisão editorial, navegação e execução completa dos laboratórios.
+
+## Conferência final
+
+Em 4 de dezembro de 2026, a revisão partiu do commit `99c4a05`. Os 66 blocos Bash dos 18 capítulos foram executados em Linux, mantendo uma sessão por capítulo. Foram conferidos os resultados dos exercícios e as falhas intencionais, incluindo o cancelamento com status 143, a disputa por lock com status 75 e a regressão detectada pelo Bats. O cliente kubectl consultou a API local do laboratório. A entrada de crontab é ilustrativa. O ensaio executou o comando em ambiente mínimo e calculou os horários do timer.
+
+Na trilha de jq, `python3 validar_material.py` executou 35 blocos Bash, verificou os links internos e conferiu seis resultados esperados. No projeto de fechamento, o resumo apresentou duas falhas em sete requisições e se manteve idêntico após a rejeição da oitava linha. A abertura do livro e a navegação foram atualizadas para a edição completa.
+
+Os 107 links relativos dos capítulos, do índice e deste checklist apontavam para destinos presentes na árvore revisada.
