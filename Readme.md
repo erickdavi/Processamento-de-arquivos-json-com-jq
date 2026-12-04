@@ -29,3 +29,5 @@ jq lê JSON e aplica um **filtro**; `.` é a entrada atual, `.[]` percorre uma l
 [Capítulo 3 — Um relatório para vários arquivos](formacao-shell/03-listas-de-arquivos.me) · [Progresso dos 16 módulos](formacao-shell/PROGRESSO.md)
 
 [Capítulo 4 — O comando funciona no terminal e falha no plantão](formacao-shell/04-comando-no-plantao.me)
+
+[Capítulo 5 — Um relatório para o operador e para o agendador](formacao-shell/05-cli-do-relatorio.me)

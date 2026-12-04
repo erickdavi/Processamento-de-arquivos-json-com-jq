@@ -1,0 +1,59 @@
+# Capítulo 5 · Um relatório para o operador e para o agendador
+
+O operador quer ler o total de erros HTTP no terminal. O agendador precisa saber se a leitura terminou e guardar o diagnóstico quando ela falha. Os dois usam os mesmos logs. Vamos dar uma interface ao contador do capítulo 3 para atender aos dois casos. Execute os exemplos em Bash, a partir de `formacao-shell/`.
+
+## Comece pelo contrato
+
+Antes de abrir a [solução](lab/monitor.sh), execute a ajuda e tente prever a saída das duas consultas.
+
+```bash
+bash lab/monitor.sh --help
+bash lab/monitor.sh lab/normal.log lab/incidente.log
+bash lab/monitor.sh -q lab/incidente.log
+echo "$?"
+```
+
+A segunda chamada imprime `2 arquivo(s), 3 erro(s) HTTP`. A terceira fica silenciosa e o último comando imprime 0. Existem erros HTTP no arquivo, mas a ferramenta conseguiu lê-lo. A condição que o status representa é a conclusão da leitura. Se o último arquivo estiver ausente, o contador do capítulo 3 devolve 1 sem publicar uma soma parcial.
+
+## Leia o programa de fora para dentro
+
+A última linha, `principal "$@"`, chama uma função. Dentro dela, os parâmetros posicionais passam a ser os argumentos dessa chamada. A variável declarada com `local` só é necessária enquanto processamos essa consulta. A função `uso` concentra o texto que o operador recebe tanto pela ajuda quanto em caso de uso incorreto. A chamada `uso >&2` envia o mesmo texto para o canal de diagnóstico.
+
+O laço `while (( $# ))` continua enquanto houver argumentos. A cada rodada, `case` examina o primeiro. Ao encontrar `-q`, a função registra a preferência e usa `shift` para consumir uma posição. Ao encontrar `--`, consome o separador e sai do laço. Ao encontrar o primeiro caminho comum, sai sem consumi-lo. A ordem importa: as opções devem preceder os arquivos. O restante segue intacto para o contador por meio de `"$@"`.
+
+O último comando executado na função determina seu status quando não há um `return` explícito. Por isso, no modo silencioso basta redirecionar a saída padrão do contador. Acrescentar um `echo` depois dele poderia mascarar uma falha de leitura.
+
+## Prova prática · Nomes que confundem o shell
+
+Em uma pasta temporária do laboratório, prepare dois arquivos. Um contém espaços. O outro tem o nome que normalmente pediria ajuda. Antes de consultar o resultado, escreva uma chamada que entregue os dois arquivos e preserve a contagem. Depois acrescente um caminho inexistente e verifique se algum total foi publicado.
+
+```bash
+pasta=$(mktemp -d)
+cp lab/incidente.log "$pasta/turno noite.log"
+cp lab/normal.log "$pasta/--help"
+arquivos=("$pasta/turno noite.log" "$pasta/--help")
+bash lab/monitor.sh -- "${arquivos[@]}"
+bash lab/monitor.sh -q -- "${arquivos[@]}" "$pasta/ausente"
+echo "$?"
+```
+
+### Solução comentada
+
+A consulta completa imprime dois arquivos e três erros. Na consulta incompleta aparece um diagnóstico e o status é 1. A expansão do array entre aspas entrega um argumento por caminho. Usar `"${arquivos[*]}"` juntaria os caminhos em um único nome. Aqui os caminhos começam pela pasta temporária, portanto o separador é opcional. Se o nome passado começar diretamente por hífen, ele faz diferença.
+
+Para observar esse último caso sem criar arquivos no repositório, utilize uma cópia das ferramentas na pasta do exercício.
+
+```bash
+(
+    mkdir "$pasta/lab" || exit 1
+    cp lab/{monitor,lote,solucao}.sh "$pasta/lab/" || exit 1
+    cd "$pasta" || exit 1
+    bash lab/monitor.sh -- --help
+)
+```
+
+O resultado é `1 arquivo(s), 0 erro(s) HTTP`. O primeiro `--` encerrou o processamento de opções e o segundo argumento chegou ao contador como nome. Compare com `bash lab/monitor.sh -x` e com uma chamada sem argumentos. As duas devem devolver 2 com diagnóstico e saída padrão vazia.
+
+## Conclusão
+
+Agora outra pessoa consegue operar o relatório usando a ajuda. Sua interface preserva limites entre argumentos, distingue uso inválido de falha de leitura e permite suprimir o resumo sem esconder o diagnóstico. No próximo laboratório, a escolha dos arquivos pode passar do operador para uma busca por diretório.

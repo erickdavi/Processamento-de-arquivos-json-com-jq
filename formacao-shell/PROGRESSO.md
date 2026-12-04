@@ -7,6 +7,7 @@
 3. [03-listas-de-arquivos.me](03-listas-de-arquivos.me)
 
 4. [04-comando-no-plantao.me](04-comando-no-plantao.me)
+5. [05-cli-do-relatorio.me](05-cli-do-relatorio.me)
 
 ## Cobertura curricular
 
@@ -14,8 +15,8 @@ Marcar uma competência depois de revisar a explicação, o laboratório e o res
 
 - [x] 1. Terminal, caminhos, permissões e PATH. Capítulos 1, 2 e 4. Verificados execução direta, leitura pelo interpretador e busca por nome.
 - [x] 2. Processos, canais, pipes e status. Capítulos 1 e 4. Verificados comunicação por status, wait e isolamento da variável do pai.
-- [ ] 3. Expansões, argumentos e arrays. Argumentos, aspas, curingas e arrays nos capítulos 2–3. Falta consolidar os casos de expansão em avaliação.
-- [ ] 4. Funções, decisões, laços e CLI. Laços introduzidos nos capítulos 2–3. Faltam funções e prova da CLI.
+- [x] 3. Expansões, argumentos e arrays. Capítulos 2, 3 e prova prática do capítulo 5.
+- [x] 4. Funções, decisões, laços e CLI. Capítulo 5 com ajuda, opções, operandos, diagnóstico e retorno verificados.
 - [ ] 5. Busca e composição. Pendente.
 - [ ] 6. sed avançado. Pendente.
 - [ ] 7. awk básico. Pendente.
